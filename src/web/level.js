@@ -8,9 +8,7 @@ var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
 var SMOOTH = 0.12;        // exponential smoothing factor per sensor event
 var OK_DEG = 0.1;         // a reading within this many degrees counts as level
-var BUB_R = 38, BUB_MAX = 5;   // bubble travel (svg units) and the tilt that reaches the edge
-function bubR(deg) { return BUB_R * Math.sqrt(deg / BUB_MAX); }
-function clampU(deg) { return Math.max(-40, Math.min(40, deg * 4)); }
+var BUB_R = 13, BUB_MAX = 5;   // bubble travel (svg units) and the tilt that reaches the edge
 
 // ---- i18n: every page uses the same detection; the choice is shared through localStorage ----
 var LANGS = ['zh-Hant', 'en', 'ja', 'ko'];
@@ -30,8 +28,8 @@ function pickLang() {
 var I18N = {
   'zh-Hant': {
     appTitle: '水平儀', homeAria: '首頁',
-    roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（俯仰）', pitchD: '鏡頭朝上為 +；點一下凍結',
-    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜', totalD: '泡泡往高的一側跑；黑區 1°',
+    roll: 'Roll（左右）', pitch: 'Pitch（俯仰）',
+    yaw: 'Yaw（轉向）', total: '總傾斜',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
     cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
@@ -53,8 +51,8 @@ var I18N = {
   },
   en: {
     appTitle: 'Level', homeAria: 'Home',
-    roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (up and down)', pitchD: '+ when the lens points up. Tap to hold',
-    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt', totalD: 'The bubble drifts high; black centre 1°',
+    roll: 'Roll (side to side)', pitch: 'Pitch (up and down)',
+    yaw: 'Yaw (turn)', total: 'Total tilt',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
     cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
@@ -76,8 +74,8 @@ var I18N = {
   },
   ja: {
     appTitle: '水準器', homeAria: 'ホーム',
-    roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（上下）', pitchD: 'レンズが上向きで +。タップで固定',
-    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き', totalD: '泡は高い側へ。黒い中心が 1°',
+    roll: 'ロール（左右）', pitch: 'ピッチ（上下）',
+    yaw: 'ヨー（向き）', total: '合計の傾き',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
     cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
@@ -99,8 +97,8 @@ var I18N = {
   },
   ko: {
     appTitle: '수평계', homeAria: '홈',
-    roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(상하)', pitchD: '렌즈가 위를 향하면 +. 누르면 고정',
-    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기', totalD: '거품은 높은 쪽으로. 검은 중심 1°',
+    roll: '롤(좌우)', pitch: '피치(상하)',
+    yaw: '요(방향)', total: '전체 기울기',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
     cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
@@ -204,7 +202,7 @@ function atZero(id, dev) {
   var was = !!zeroState[id], now = was ? dev < OK_DEG * 1.5 : dev < OK_DEG;
   if (now === was) return;
   zeroState[id] = now; var el = $(id);
-  el.classList.toggle('ok', now);
+  el.classList.toggle('ok', now); $('dial').classList.toggle('ok-' + id, now);
   if (now && running) {
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
@@ -221,11 +219,11 @@ function render() {
   atZero('rRoll', Math.abs(r)); atZero('rPitch', Math.abs(p)); atZero('rYaw', y === null ? Infinity : Math.abs(y)); atZero('rTot', tot);
   // Bubble: drifts to the high side, seen from above with "away from you" at the top (right side high → right;
   // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge at 5°.
-  var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
+  var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);   // square-root scale, edge of travel at 5°
   $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
   // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
-  $('gPitch').setAttribute('transform', 'translate(0 ' + clampU(p).toFixed(2) + ')');
+  $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-28, Math.min(28, p * 3)).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
@@ -260,8 +258,6 @@ function renderStatic() {
   $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold);
   $('cR').classList.toggle('held', hold); $('cP').classList.toggle('held', hold);
   if (hintKey) $('hint').textContent = t(hintKey, hintVars);
-  // Bubble dial: grey band out to 5°, black centre within 1°, fine ring at 0.1°.
-  $('ringOut').setAttribute('r', BUB_R); $('ringIn').setAttribute('r', bubR(1).toFixed(1)); $('ring01').setAttribute('r', bubR(OK_DEG).toFixed(1));
 }
 
 // ---- Actions ----
@@ -379,7 +375,7 @@ function tapTarget(el, fn) {
   el.addEventListener('click', function (e) { if (!running) return; e.stopPropagation(); fn(); flash(el); });
   el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (running) { fn(); flash(el); } else start(false); } });
 }
-['rRoll', 'rPitch', 'rTot', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
+['dial', 'rRoll', 'rPitch', 'rTot', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
 ['rYaw', 'cY'].forEach(function (id) { tapTarget($(id), zeroYaw); });
 
 function setView(v) {

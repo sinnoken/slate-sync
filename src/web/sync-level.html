@@ -42,7 +42,6 @@
   .badge[hidden] { display: none; }
   /* Tapping Roll or Pitch toggles hold; tapping Yaw zeroes it. */
   .tap { cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
-  .read.tap { padding: 6px; }
   .tap:active { background: var(--panel); }
   /* Feedback when a tap zeroes yaw or toggles hold. */
   @keyframes tapflash { 0% { background: rgba(255, 212, 0, .45); box-shadow: 0 0 0 3px var(--mark); } 100% { background: transparent; box-shadow: 0 0 0 3px transparent; } }
@@ -53,32 +52,33 @@
   .cam .bar .held { color: var(--mark); }
 
   main { min-height: 0; position: relative; display: grid; place-items: center; container-type: size; }
-  /* Four identical blocks: icon + name + value + note. Portrait: four rows, icon on the left.
-     Landscape: four columns, icon on top. All icons share the same 100-unit dial. */
-  .nums { display: grid; grid-template-columns: minmax(0, 1fr); gap: min(1.5cqh, 10px); width: min(100%, 560px); padding: 0 10px; }
-  .read { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
-  .read svg { width: min(17cqh, 26cqw, 96px); height: min(17cqh, 26cqw, 96px); display: block; }
-  .read .k { color: var(--dim); font-size: 19px; line-height: 1.1; }
-  .read .d { color: var(--dim); font-size: 15px; line-height: 1.2; }
-  .read .v { font-family: "Atkinson Hyperlegible Mono", "Roboto Mono", Menlo, Consolas, monospace; font-weight: 700;
-    font-variant-numeric: tabular-nums; font-size: min(10.5cqh, 15cqw, 80px); line-height: 1.05; white-space: nowrap; }
-  .read .v small { font-size: .45em; color: var(--dim); margin-left: .1em; }
-  /* One colour per block for both the value and the dial's indicator; all four turn green at zero. */
-  #rRoll { --c: var(--hm); } #rPitch { --c: var(--ss); } #rYaw { --c: var(--ff); } #rTot { --c: var(--ink); }
-  .read .v, .read svg { color: var(--c); }
-  .read .rim { stroke: var(--line); transition: stroke .2s; }
-  #rRoll.ok, #rPitch.ok, #rYaw.ok, #rTot.ok { --c: var(--ok); }
-  .read.ok .rim { stroke: var(--ok); }
-  /* Reaching zero: the same green pulse on every block. */
-  @keyframes zerohit { 0% { box-shadow: 0 0 0 0 rgba(61, 220, 151, .6); } 100% { box-shadow: 0 0 0 14px rgba(61, 220, 151, 0); } }
-  .read.hit svg { animation: zerohit .5s ease-out; border-radius: 50%; }
+  /* Layout: the dial, then a 2 × 2 grid of readings. Portrait stacks them; landscape puts them side by side. */
+  .nums { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; gap: min(3cqh, 20px);
+    width: 100%; height: 100%; padding: 0 12px; }
+  .dial { border-radius: 50%; }
+  .dial svg { display: block; width: min(68cqw, 52cqh, 420px); height: min(68cqw, 52cqh, 420px); }
+  .vals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; width: min(100%, 460px); }
+  .val { padding: 6px 10px; }
+  .val .k { color: var(--dim); font-size: 17px; line-height: 1.1; }
+  .val .v { font-family: "Atkinson Hyperlegible Mono", "Roboto Mono", Menlo, Consolas, monospace; font-weight: 700;
+    font-variant-numeric: tabular-nums; font-size: min(8cqh, 10.5cqw, 52px); line-height: 1.1; white-space: nowrap; color: var(--c); }
+  .val .v small { font-size: .45em; color: var(--dim); margin-left: .1em; }
   @media (orientation: landscape) {
-    .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 980px); gap: 10px; }
-    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; align-content: start; align-self: start; }
-    .read svg { width: min(30cqh, 16cqw, 120px); height: min(30cqh, 16cqw, 120px); }
-    .read .v { font-size: min(17cqh, 6.5cqw, 64px); }
-    .read .d { font-size: 14px; }
+    .nums { grid-template-rows: none; grid-template-columns: auto minmax(0, 460px); align-items: center; justify-content: center; gap: min(5cqw, 40px); }
+    .dial svg { width: min(88cqh, 46cqw); height: min(88cqh, 46cqw); }
+    .val .v { font-size: min(13cqh, 5.5cqw, 52px); }
   }
+  /* One colour per axis, on its reading and its part of the dial; green at zero. The rim turns green when all are. */
+  #rRoll { --c: var(--hm); } #rPitch { --c: var(--ss); } #rYaw { --c: var(--ff); } #rTot { --c: var(--ink); }
+  #rRoll.ok, #rPitch.ok, #rYaw.ok, #rTot.ok { --c: var(--ok); }
+  .dial .ind-r { stroke: var(--hm); } .dial .ind-p { stroke: var(--ss); } .dial .ind-y { fill: var(--ff); } .dial .ind-t { fill: var(--ink); }
+  .dial.ok-rRoll .ind-r, .dial.ok-rPitch .ind-p { stroke: var(--ok); }
+  .dial.ok-rYaw .ind-y, .dial.ok-rTot .ind-t { fill: var(--ok); }
+  .dial .ring, .dial .rim { stroke: var(--line); transition: stroke .2s; }
+  .dial.ok-rTot.ok-rYaw .rim { stroke: var(--ok); }
+  /* Reaching zero: the same green pulse on the reading that got there. */
+  @keyframes zerohit { 0% { box-shadow: 0 0 0 0 rgba(61, 220, 151, .6); } 100% { box-shadow: 0 0 0 12px rgba(61, 220, 151, 0); } }
+  .val.hit { animation: zerohit .5s ease-out; }
 
   .cam { position: absolute; inset: 0; background: #000; }
   .cam[hidden], .nums[hidden] { display: none; }
@@ -120,21 +120,28 @@
   </header>
   <main id="stage">
     <section class="nums" id="nums">
-      <div class="read tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipRoll"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipRoll)"><g id="gRoll"><rect x="-80" y="0" width="160" height="120" fill="#24272d"/><line x1="-80" y1="0" x2="-22" y2="0" stroke="currentColor" stroke-width="6"/><line x1="22" y1="0" x2="80" y2="0" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
-        <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
+      <div class="dial tap" id="dial" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
+        <!-- One dial: roll on the outer ring, pitch as the horizon inside, yaw as the triangle outside, the bubble in the
+             middle. Indicators are all 6 wide, rings 2 wide; each part takes its axis colour and turns green at zero. -->
+        <svg viewBox="-58 -58 116 116" aria-hidden="true">
+          <defs>
+            <clipPath id="clipIn"><circle r="31"/></clipPath>
+            <clipPath id="clipRing"><path d="M0 -46A46 46 0 1 1 0 46A46 46 0 1 1 0 -46ZM0 -33A33 33 0 1 0 0 33A33 33 0 1 0 0 -33Z" clip-rule="evenodd"/></clipPath>
+          </defs>
+          <circle r="46" fill="#000"/>
+          <g clip-path="url(#clipRing)"><g id="gRoll" class="ind-r"><line x1="-60" y1="0" x2="-30" y2="0" stroke-width="6"/><line x1="30" y1="0" x2="60" y2="0" stroke-width="6"/></g></g>
+          <circle class="ring" r="32" fill="none" stroke-width="2"/>
+          <g clip-path="url(#clipIn)"><g id="gPitch"><rect x="-40" y="0" width="80" height="60" fill="#24272d"/><g class="ind-p"><line x1="-40" y1="0" x2="-13" y2="0" stroke-width="6"/><line x1="13" y1="0" x2="40" y2="0" stroke-width="6"/></g></g></g>
+          <circle id="gBub" class="ind-t" r="5"/>
+          <circle class="rim" r="46" fill="none" stroke-width="2"/>
+          <g id="gYaw"><path class="ind-y" d="M0 -48L-4 -54L4 -54Z"/></g>
+        </svg>
       </div>
-      <div class="read tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipPitch"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipPitch)"><g id="gPitch"><rect x="-80" y="0" width="160" height="120" fill="#24272d"/><line x1="-80" y1="0" x2="-22" y2="0" stroke="currentColor" stroke-width="6"/><line x1="22" y1="0" x2="80" y2="0" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
-        <div><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">鏡頭朝上為 +</div></div>
-      </div>
-      <div class="read tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipYaw"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipYaw)"><g id="gYaw"><line x1="0" y1="-60" x2="0" y2="-22" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
-        <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
-      </div>
-      <div class="read tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#000"/><circle id="ringOut" fill="#24272d"/><circle id="ringIn" fill="#000"/><circle id="ring01" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="gBub" r="8" fill="currentColor"/><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
-        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡往高的一側跑；黑區 1°</div></div>
+      <div class="vals">
+        <div class="val tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div></div>
+        <div class="val tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div></div>
+        <div class="val tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria"><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div></div>
+        <div class="val tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div></div>
       </div>
     </section>
     <div class="cam" id="cam" hidden>
