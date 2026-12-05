@@ -223,9 +223,7 @@ function render() {
   // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge at 5°.
   var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
   $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
-  // Roll and pitch move by the same amount on screen: 4 units per degree at the rim (rotation for roll, shift for
-  // pitch), up to 40 units (10°), so the same tilt looks the same size on both dials.
-  $('gRoll').setAttribute('transform', 'rotate(' + (-Math.asin(clampU(r) / 46) * D).toFixed(2) + ')');
+  $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
   // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
   $('gPitch').setAttribute('transform', 'translate(0 ' + clampU(p).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
