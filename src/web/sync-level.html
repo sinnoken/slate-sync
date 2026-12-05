@@ -42,27 +42,36 @@
   .badge[hidden] { display: none; }
   /* Tapping Roll or Pitch toggles hold; tapping Yaw zeroes it. */
   .tap { cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
-  .read.tap { margin: -6px; padding: 6px; }
+  .read.tap { padding: 6px; }
   .tap:active { background: var(--panel); }
+  /* Feedback when a tap zeroes yaw or toggles hold. */
+  @keyframes tapflash { 0% { background: rgba(255, 212, 0, .45); box-shadow: 0 0 0 3px var(--mark); } 100% { background: transparent; box-shadow: 0 0 0 3px transparent; } }
+  .tap.flash { animation: tapflash .6s ease-out; }
   .tap:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
-  .nums.held #rRoll .v, .nums.held #rPitch .v { text-decoration: underline 3px var(--mark); text-underline-offset: 8px; }
+  .nums.held #rRoll .v, .nums.held #rPitch .v, .nums.held #rTot .v { text-decoration: underline 3px var(--mark); text-underline-offset: 8px; }
   .cam .bar .tap { cursor: pointer; padding: 10px 8px; }
   .cam .bar .held { color: var(--mark); }
 
   main { min-height: 0; position: relative; display: grid; place-items: center; container-type: size; }
-  .nums { display: grid; gap: min(3cqh, 18px); width: min(100%, 560px); padding: 0 16px; }
+  /* Four identical blocks: icon + name + value + note. Portrait: four rows, icon on the left.
+     Landscape: four columns, icon on top. All icons share the same 100-unit dial. */
+  .nums { display: grid; grid-template-columns: minmax(0, 1fr); gap: min(1.5cqh, 10px); width: min(100%, 560px); padding: 0 10px; }
   .read { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
-  .read svg { width: min(18cqh, 96px); height: min(18cqh, 96px); }
+  .read svg { width: min(17cqh, 26cqw, 96px); height: min(17cqh, 26cqw, 96px); display: block; }
   .read .k { color: var(--dim); font-size: 19px; line-height: 1.1; }
   .read .d { color: var(--dim); font-size: 15px; line-height: 1.2; }
   .read .v { font-family: "Atkinson Hyperlegible Mono", "Roboto Mono", Menlo, Consolas, monospace; font-weight: 700;
-    font-variant-numeric: tabular-nums; font-size: min(15cqh, 17cqw, 88px); line-height: 1; white-space: nowrap; }
+    font-variant-numeric: tabular-nums; font-size: min(10.5cqh, 15cqw, 80px); line-height: 1.05; white-space: nowrap; }
   .read .v small { font-size: .45em; color: var(--dim); margin-left: .1em; }
-  #rRoll .v { color: var(--hm); } #rPitch .v { color: var(--ss); } #rYaw .v { color: var(--ff); }
+  #rRoll .v { color: var(--hm); } #rPitch .v { color: var(--ss); } #rYaw .v { color: var(--ff); } #rTot .v { color: var(--ink); }
   .read .v.ok { color: var(--ok) !important; }
-  .tot { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 8px; color: var(--dim); font-size: 19px; }
-  .tot b { font-family: "Atkinson Hyperlegible Mono", Menlo, monospace; font-size: 34px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .tot b.ok { color: var(--ok); }
+  @media (orientation: landscape) {
+    .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 980px); gap: 10px; }
+    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; align-content: start; align-self: center; }
+    .read svg { width: min(30cqh, 16cqw, 120px); height: min(30cqh, 16cqw, 120px); }
+    .read .v { font-size: min(17cqh, 6.5cqw, 64px); }
+    .read .d { font-size: 14px; }
+  }
 
   .cam { position: absolute; inset: 0; background: #000; }
   .cam[hidden], .nums[hidden] { display: none; }
@@ -91,11 +100,6 @@
   .hint.warn { color: var(--mark); }
   @media (max-height: 500px) {
     header { padding-top: 6px; } header h1 { font-size: 24px; } .home { min-height: 44px; min-width: 44px; font-size: 24px; }
-    .nums { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; }
-    .read svg { display: none; }
-    .read .v { font-size: min(16cqh, 9cqw); }
-    .tot { grid-column: 1 / -1; }
     footer { padding-top: 10px; padding-bottom: 8px; gap: 8px; }
   }
 </style>
@@ -110,18 +114,21 @@
   <main id="stage">
     <section class="nums" id="nums">
       <div class="read tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gRoll"><line x1="-40" y1="0" x2="40" y2="0" stroke="#4fc3ff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#4fc3ff"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gRoll"><line x1="-40" y1="0" x2="40" y2="0" stroke="#4fc3ff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#4fc3ff"/></g></svg>
         <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
       </div>
       <div class="read tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><line x1="-40" y1="44" x2="40" y2="44" stroke="#2a2d33" stroke-width="2"/><g id="gPitch"><rect x="-6" y="-38" width="12" height="76" rx="4" fill="none" stroke="#ffffff" stroke-width="4"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gPitch"><line x1="0" y1="-40" x2="0" y2="40" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#ffffff"/></g></svg>
         <div><div class="k" data-i18n="pitch">Pitch（前後）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">螢幕往後仰為 +</div></div>
       </div>
       <div class="read tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><path d="M0 -40 L7 -18 L0 -24 L-7 -18 Z" fill="#ffd400"/><circle r="4" fill="#ffd400"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><path d="M0 -40 L7 -18 L0 -24 L-7 -18 Z" fill="#ffd400"/><circle r="4" fill="#ffd400"/></g></svg>
         <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
       </div>
-      <div class="tot"><span data-i18n="total">總傾斜</span><b id="vTot">--.--°</b></div>
+      <div class="read tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><circle id="ring2" fill="none" stroke="#2a2d33" stroke-width="1.5"/><circle id="ring05" fill="none" stroke="#2a2d33" stroke-width="1.5"/><circle id="ring01" fill="none" stroke="#3ddc97" stroke-width="1.5"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><circle id="gBub" r="7" fill="#ffffff" fill-opacity=".9"/></svg>
+        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡偏向較高的一側；綠圈 0.1°</div></div>
+      </div>
     </section>
     <div class="cam" id="cam" hidden>
       <video id="vid" playsinline muted autoplay></video>
@@ -135,7 +142,8 @@
         <button data-v="nums" aria-pressed="true" data-i18n="viewNums">數值</button>
         <button data-v="cam" aria-pressed="false" data-i18n="viewCam">相機</button>
       </div>
-      <button id="cal" data-i18n="cal1">校正 ①</button>
+      <button id="cal" data-i18n="cal">校正</button>
+      <button id="calReset" hidden data-i18n="calReset">重設</button>
       <button class="go" id="start" data-i18n="start">開始</button>
     </div>
     <p class="hint" id="hint" aria-live="polite"></p>
