@@ -8,7 +8,7 @@ var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
 var SMOOTH = 0.12;        // exponential smoothing factor per sensor event
 var OK_DEG = 0.1;         // a reading within this many degrees counts as level
-var BUB_R = 13, BUB_MAX = 5;   // bubble travel (svg units) and the tilt that reaches the edge
+var BUB_R = 17.8, BUB_MAX = 5;   // bubble travel (svg units) and the tilt that reaches the edge
 
 // ---- i18n: every page uses the same detection; the choice is shared through localStorage ----
 var LANGS = ['zh-Hant', 'en', 'ja', 'ko'];
@@ -223,7 +223,8 @@ function render() {
   $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
   // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
-  $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-28, Math.min(28, p * 3)).toFixed(2) + ')');
+  // Pitch: 2.8 units per degree inside the 29.2-radius disc, so 9° reaches the edge.
+  $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-25.2, Math.min(25.2, p * 2.8)).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
