@@ -40,6 +40,9 @@
   .badge.on { color: var(--ok); }
   .badge.held { color: var(--ground); background: var(--mark); border-radius: 999px; padding: 2px 10px; font-weight: 700; }
   .badge[hidden] { display: none; }
+  /* Reset sits next to the calibration badge, so the footer stays on one row. */
+  header .mini { min-height: 40px; min-width: 0; padding: 4px 14px; font-size: 17px; }
+  header .mini[hidden] { display: none; }
   /* Tapping Roll or Pitch toggles hold; tapping Yaw zeroes it. */
   .tap { cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
   .tap:active { background: var(--panel); }
@@ -56,6 +59,9 @@
   .nums { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; gap: min(3cqh, 20px);
     width: 100%; height: 100%; padding: 0 12px; }
   .dial { border-radius: 50%; }
+  /* No reading yet: the dial is a dim placeholder. Held: the frozen parts (roll, pitch, bubble) are dimmed. */
+  .dial.idle svg { opacity: .3; }
+  .dial.held .ind-r, .dial.held .ind-p, .dial.held .ind-t { opacity: .45; }
   .dial svg { display: block; width: min(68cqw, 52cqh, 420px); height: min(68cqw, 52cqh, 420px); }
   .vals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; width: min(100%, 460px); }
   .val { padding: 6px 10px; }
@@ -100,7 +106,7 @@
   button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
   button:disabled { opacity: .35; pointer-events: none; }
   .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
-  .seg button { border: none; border-radius: 0; min-width: 72px; }
+  .seg button { border: none; border-radius: 0; min-width: 64px; padding: 8px 14px; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
   .go { border-color: var(--mark); color: var(--mark); font-weight: 700; }
   #cal { margin-left: auto; }
@@ -118,10 +124,11 @@
     <h1 data-i18n="appTitle">水平儀</h1>
     <span class="badge held" id="holdState" hidden data-i18n="held">凍結中</span>
     <span class="badge" id="calState" data-i18n="calOff">未校正</span>
+    <button class="mini" id="calReset" hidden data-i18n="calReset">重設</button>
   </header>
   <main id="stage">
     <section class="nums" id="nums">
-      <div class="dial tap" id="dial" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
+      <div class="dial tap idle" id="dial" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
         <!-- One dial. Outer band: roll, two segments touching both circles. Inner disc: pitch, a horizon over grey ground
              whose segments reach the disc edge. Centre: the bubble (total tilt). Outside: the yaw triangle.
              At zero the horizontal line reads roll · pitch · bubble · pitch · roll, each 16.8 long with 4-wide gaps.
@@ -161,7 +168,6 @@
         <button data-v="cam" aria-pressed="false" data-i18n="viewCam">相機</button>
       </div>
       <button id="cal" data-i18n="cal">校正</button>
-      <button id="calReset" hidden data-i18n="calReset">重設</button>
       <button class="go" id="start" data-i18n="start">開始</button>
     </div>
     <p class="hint" id="hint" aria-live="polite"></p>
