@@ -29,7 +29,7 @@ function pickLang() {
 var I18N = {
   'zh-Hant': {
     appTitle: '水平儀', homeAria: '首頁',
-    roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（前後）', pitchD: '螢幕往後仰為 +；點一下凍結',
+    roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（俯仰）', pitchD: '鏡頭朝上為 +；點一下凍結',
     yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜', totalD: '泡泡偏向較高的一側；綠圈 0.1°',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
     cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
@@ -52,7 +52,7 @@ var I18N = {
   },
   en: {
     appTitle: 'Level', homeAria: 'Home',
-    roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (front to back)', pitchD: '+ when the screen leans back. Tap to hold',
+    roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (up and down)', pitchD: '+ when the lens points up. Tap to hold',
     yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt', totalD: 'The bubble drifts to the high side; green ring 0.1°',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
     cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
@@ -75,7 +75,7 @@ var I18N = {
   },
   ja: {
     appTitle: '水準器', homeAria: 'ホーム',
-    roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（前後）', pitchD: '画面が後ろに傾くと +。タップで固定',
+    roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（上下）', pitchD: 'レンズが上向きで +。タップで固定',
     yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き', totalD: '泡は高い側へ寄ります。緑の円が 0.1°',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
     cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
@@ -98,7 +98,7 @@ var I18N = {
   },
   ko: {
     appTitle: '수평계', homeAria: '홈',
-    roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(앞뒤)', pitchD: '화면이 뒤로 기울면 +. 누르면 고정',
+    roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(상하)', pitchD: '렌즈가 위를 향하면 +. 누르면 고정',
     yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기', totalD: '거품은 높은 쪽으로 갑니다. 초록 원이 0.1°',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
     cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
@@ -149,7 +149,7 @@ var hs = null, hc = null; // smoothed sin/cos of the heading
 var cal = { r: 0, p: 0, ok: false }, yaw0 = 0, hintVars = null;
 var rawHead = null, calRun = null;   // unsmoothed heading (radians), and the pan calibration in progress
 var held = null, hold = false, view = 'nums', stream = null, running = false, hintKey = 'hintStart';
-try { var sv = JSON.parse(localStorage.getItem('level-cal') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
+try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
 function setHint(key, warn, vars) { hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : ''; $('hint').classList.toggle('warn', !!warn); }
 function screenAngle() {
@@ -183,10 +183,14 @@ function onOrientation(e) {
   hc = hc === null ? Math.cos(h) : hc + SMOOTH * (Math.cos(h) - hc);
 }
 function heading() { return hs === null ? null : ((Math.atan2(hs, hc) * D) % 360 + 360) % 360; }
+// Roll: tilt within the screen plane, + when the right side is higher. Pitch: elevation of the rear camera's axis above the
+// horizon, + when the lens points up (the screen then faces slightly down, so the up vector's z, out of the screen, is < 0).
+function rollOf(v) { return Math.atan2(v[0], v[1]) * D; }
+function pitchOf(v) { return -Math.atan2(v[2], Math.hypot(v[0], v[1])) * D; }
 function angles() {
   if (!grav) return null;
   var x = grav[0], y = grav[1], z = grav[2], n = Math.hypot(x, y, z);
-  return { r: Math.atan2(x, y) * D, p: Math.atan2(z, Math.hypot(x, y)) * D, n: n };
+  return { r: rollOf(grav), p: pitchOf(grav), n: n };
 }
 
 // ---- Rendering ----
@@ -202,12 +206,13 @@ function render() {
   $('vRoll').classList.toggle('ok', Math.abs(r) < OK_DEG); $('vPitch').classList.toggle('ok', Math.abs(p) < OK_DEG);
   setVal($('vTot'), tot.toFixed(2)); $('vTot').classList.toggle('ok', tot < OK_DEG);
   // Bubble: drifts to the high side, seen from above with "away from you" at the top (right side high → right;
-  // screen leaning back → the near side is high → down). Square-root scale so 0.1° is still visible; edge at 5°.
+  // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge at 5°.
   var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
-  $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (p * k).toFixed(2));
+  $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
   $('gBub').setAttribute('fill', tot < OK_DEG ? '#3ddc97' : '#ffffff');
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
-  $('gPitch').setAttribute('transform', 'rotate(' + (-p * 4).toFixed(2) + ')');
+  // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
+  $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-40, Math.min(40, p * 4)).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
@@ -218,7 +223,7 @@ function render() {
 function drawOverlay(r, p, tot) {
   var ov = $('ov'), W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, cx = W / 2, cy = H / 2;
   var colR = Math.abs(r) < OK_DEG ? '#3ddc97' : '#ffffff', colP = Math.abs(p) < OK_DEG ? '#3ddc97' : '#ffd400';
-  var L = Math.min(W / 2 - 60, H * 0.42), pk = Math.min(H * 0.035, 14), py = Math.max(-10, Math.min(10, p)) * pk, aH = Math.min(H * 0.22, 150);
+  var L = Math.min(W / 2 - 60, H * 0.42), pk = Math.min(H * 0.035, 14), py = -Math.max(-10, Math.min(10, p)) * pk, aH = Math.min(H * 0.22, 150);
   ov.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   var o = '<g stroke="rgba(255,255,255,.5)" stroke-width="1">';
   for (var k = 1; k <= 2; k++) o += '<line x1="' + W * k / 3 + '" y1="0" x2="' + W * k / 3 + '" y2="' + H + '"/><line x1="0" y1="' + H * k / 3 + '" x2="' + W + '" y2="' + H * k / 3 + '"/>';
@@ -298,7 +303,7 @@ function calSample(v) {
   var d = rawHead - calRun.last; d = Math.atan2(Math.sin(d), Math.cos(d));
   calRun.last = rawHead; calRun.th += d;
   calRun.lo = Math.min(calRun.lo, calRun.th); calRun.hi = Math.max(calRun.hi, calRun.th);
-  calRun.pts.push([calRun.th, Math.atan2(v[0], v[1]) * D, Math.atan2(v[2], Math.hypot(v[0], v[1])) * D]);
+  calRun.pts.push([calRun.th, rollOf(v), pitchOf(v)]);
   var span = (calRun.hi - calRun.lo) * D, now = performance.now();
   if (span >= FULL_SPAN) { finishCal(); return; }
   if (now - calRun.shown > 200) { calRun.shown = now; setHint('hintCalTurn', false, { deg: Math.round(span) }); }
@@ -337,7 +342,7 @@ function finishCal() {
   var a = fitCircle(run.pts, 1), b = fitCircle(run.pts, -1), f = !a ? b : !b ? a : (a.rms <= b.rms ? a : b);
   if (!f || f.rms > MAX_RMS) { setHint('hintCalNoisy', true, { rms: f ? f.rms.toFixed(2) : '?' }); renderStatic(); return; }
   cal = { r: f.r, p: f.p, ok: true }; held = null;
-  try { localStorage.setItem('level-cal', JSON.stringify({ r: cal.r, p: cal.p })); } catch (e) {}
+  try { localStorage.setItem('level-cal-v2', JSON.stringify({ r: cal.r, p: cal.p })); } catch (e) {}
   setHint('hintCalDone', false, { r: sgn(f.r, 2), p: sgn(f.p, 2), tilt: f.tilt.toFixed(2) });
   renderStatic(); render();
 }
@@ -348,7 +353,7 @@ $('cal').addEventListener('click', function () {
 // Back to the default: no offset removed.
 $('calReset').addEventListener('click', function () {
   cal = { r: 0, p: 0, ok: false }; held = null;
-  try { localStorage.removeItem('level-cal'); } catch (e) {}
+  try { localStorage.removeItem('level-cal-v2'); } catch (e) {}
   setHint('hintCalReset'); renderStatic(); render();
 });
 function zeroYaw() { var h = heading(); if (h === null) { setHint(running ? 'hintNoData' : 'hintStart', true); return; } yaw0 = h; setHint('hintYawZero'); render(); }
