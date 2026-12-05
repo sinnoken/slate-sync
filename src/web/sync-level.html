@@ -63,11 +63,18 @@
   .read .v { font-family: "Atkinson Hyperlegible Mono", "Roboto Mono", Menlo, Consolas, monospace; font-weight: 700;
     font-variant-numeric: tabular-nums; font-size: min(10.5cqh, 15cqw, 80px); line-height: 1.05; white-space: nowrap; }
   .read .v small { font-size: .45em; color: var(--dim); margin-left: .1em; }
-  #rRoll .v { color: var(--hm); } #rPitch .v { color: var(--ss); } #rYaw .v { color: var(--ff); } #rTot .v { color: var(--ink); }
-  .read .v.ok { color: var(--ok) !important; }
+  /* One colour per block for both the value and the dial's indicator; all four turn green at zero. */
+  #rRoll { --c: var(--hm); } #rPitch { --c: var(--ss); } #rYaw { --c: var(--ff); } #rTot { --c: var(--ink); }
+  .read .v, .read svg { color: var(--c); }
+  .read .rim { stroke: var(--line); transition: stroke .2s; }
+  #rRoll.ok, #rPitch.ok, #rYaw.ok, #rTot.ok { --c: var(--ok); }
+  .read.ok .rim { stroke: var(--ok); }
+  /* Reaching zero: the same green pulse on every block. */
+  @keyframes zerohit { 0% { box-shadow: 0 0 0 0 rgba(61, 220, 151, .6); } 100% { box-shadow: 0 0 0 14px rgba(61, 220, 151, 0); } }
+  .read.hit svg { animation: zerohit .5s ease-out; border-radius: 50%; }
   @media (orientation: landscape) {
     .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 980px); gap: 10px; }
-    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; align-content: start; align-self: center; }
+    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; align-content: start; align-self: start; }
     .read svg { width: min(30cqh, 16cqw, 120px); height: min(30cqh, 16cqw, 120px); }
     .read .v { font-size: min(17cqh, 6.5cqw, 64px); }
     .read .d { font-size: 14px; }
@@ -114,20 +121,20 @@
   <main id="stage">
     <section class="nums" id="nums">
       <div class="read tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gRoll"><line x1="-40" y1="0" x2="40" y2="0" stroke="#4fc3ff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#4fc3ff"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><g id="gRoll"><line x1="-36" y1="0" x2="36" y2="0" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle r="6" fill="currentColor"/></g></svg>
         <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
       </div>
       <div class="read tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="dialClip"><circle r="45"/></clipPath></defs><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><g clip-path="url(#dialClip)"><g id="gPitch"><rect x="-50" y="0" width="100" height="100" fill="#000"/><line x1="-50" y1="0" x2="50" y2="0" stroke="#ffffff" stroke-width="3"/></g></g><path d="M-22 0 h12 l4 5 M22 0 h-12 l-4 5" fill="none" stroke="#4a4f57" stroke-width="3" stroke-linecap="round"/><circle r="3" fill="#4a4f57"/></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="dialClip"><circle r="45"/></clipPath></defs><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><g clip-path="url(#dialClip)"><g id="gPitch"><rect x="-50" y="0" width="100" height="100" fill="#000"/><line x1="-50" y1="0" x2="50" y2="0" stroke="currentColor" stroke-width="6"/></g></g><path d="M-26 0 h14 l5 6 M26 0 h-14 l-5 6" fill="none" stroke="#4a4f57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle r="3" fill="#4a4f57"/></svg>
         <div><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">鏡頭朝上為 +</div></div>
       </div>
       <div class="read tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><path d="M0 -40 L7 -18 L0 -24 L-7 -18 Z" fill="#ffd400"/><circle r="4" fill="#ffd400"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><line x1="0" y1="0" x2="0" y2="-26" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M0 -40 L9 -24 L-9 -24 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle r="6" fill="currentColor"/></g></svg>
         <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
       </div>
       <div class="read tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#15171b" stroke="#2a2d33" stroke-width="2"/><circle id="ring2" fill="none" stroke="#2a2d33" stroke-width="1.5"/><circle id="ring05" fill="none" stroke="#2a2d33" stroke-width="1.5"/><circle id="ring01" fill="none" stroke="#3ddc97" stroke-width="1.5"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><circle id="gBub" r="7" fill="#ffffff" fill-opacity=".9"/></svg>
-        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡偏向較高的一側；綠圈 0.1°</div></div>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><circle id="ring2" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="ring05" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="ring01" fill="none" stroke="#4a4f57" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><line x1="0" y1="-46" x2="0" y2="46" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><circle id="gBub" r="8" fill="currentColor"/></svg>
+        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡偏向較高的一側；內圈 0.1°</div></div>
       </div>
     </section>
     <div class="cam" id="cam" hidden>
