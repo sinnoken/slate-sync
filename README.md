@@ -193,7 +193,7 @@ npm run screenshots   # retake the screenshots in docs/images/ (needs Node 22+, 
 |---|---|
 | [`web/`](web/) | Home page and the PWA files; copied as is into `dist/` |
 | [`src/core/`](src/core/) | Analysis core: waveform code, LTC, visual code, fitting, reports and the four languages (shared by the web page and the command line); [`slate.js`](src/core/slate.js) holds the encoders (waveform code, LTC, tag) shared by the slate, the analysis core and the tests |
-| [`src/web/`](src/web/) | Web pages: the sync slate [`sync-slate.html`](src/web/sync-slate.html) + [`slate.js`](src/web/slate.js) (phone PWA), built into `dist/sync-slate.html`; the analyzer (MP4/WAV reading, WebCodecs decoding and the page), built into `dist/sync-analyzer.html` |
+| [`src/web/`](src/web/) | Web pages: the sync slate [`sync-slate.html`](src/web/sync-slate.html) + [`slate.js`](src/web/slate.js) (phone PWA), built into `dist/sync-slate.html`; the level [`sync-level.html`](src/web/sync-level.html) + [`level.js`](src/web/level.js) (phone roll/pitch/yaw with a camera overlay), built into `dist/sync-level.html`; the analyzer (MP4/WAV reading, WebCodecs decoding and the page), built into `dist/sync-analyzer.html` |
 | [`cli/`](cli/) | Command-line analyzer: reads files with ffmpeg / ffprobe and hands them to the core |
 | [`scripts/`](scripts/) | [`build.mjs`](scripts/build.mjs): build and development server; [`screenshots.mjs`](scripts/screenshots.mjs): retakes the documentation screenshots |
 | [`tests/`](tests/) | Tests (`node --test`), fixed test files (`tests/fixtures/`) and [`make_test_media.mjs`](tests/make_test_media.mjs), which generates test files with a known drift |

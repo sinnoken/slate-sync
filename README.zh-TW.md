@@ -193,7 +193,7 @@ npm run screenshots   # 重拍 docs/images/ 的截圖（需要 Node 22 以上、
 |---|---|
 | [`web/`](web/) | 首頁與 PWA 檔案；建置時原樣複製到 `dist/` |
 | [`src/core/`](src/core/) | 分析核心：波形碼、LTC、畫面碼、擬合、報告與四種語言（網頁與命令列共用）；[`slate.js`](src/core/slate.js) 是場記板、分析核心與測試共用的編碼（波形碼、LTC、tag） |
-| [`src/web/`](src/web/) | 網頁：同步場記板 [`sync-slate.html`](src/web/sync-slate.html)＋[`slate.js`](src/web/slate.js)（手機 PWA），建置成 `dist/sync-slate.html`；分析器（MP4／WAV 讀取、WebCodecs 解碼與介面），建置成 `dist/sync-analyzer.html` |
+| [`src/web/`](src/web/) | 網頁：同步場記板 [`sync-slate.html`](src/web/sync-slate.html)＋[`slate.js`](src/web/slate.js)（手機 PWA），建置成 `dist/sync-slate.html`；水平儀 [`sync-level.html`](src/web/sync-level.html)＋[`level.js`](src/web/level.js)（手機量 Roll／Pitch／Yaw，可疊在相機畫面上），建置成 `dist/sync-level.html`；分析器（MP4／WAV 讀取、WebCodecs 解碼與介面），建置成 `dist/sync-analyzer.html` |
 | [`cli/`](cli/) | 命令列分析器：以 ffmpeg／ffprobe 讀檔，交給分析核心 |
 | [`scripts/`](scripts/) | [`build.mjs`](scripts/build.mjs) 建置與開發伺服器；[`screenshots.mjs`](scripts/screenshots.mjs) 重拍文件截圖 |
 | [`tests/`](tests/) | 測試（`node --test`）、固定的測試檔（`tests/fixtures/`），以及產生已知漂移量測試檔的 [`make_test_media.mjs`](tests/make_test_media.mjs) |
