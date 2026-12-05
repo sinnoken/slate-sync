@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>水平儀</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sync Slate">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Atkinson+Hyperlegible+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Same tokens as the slate (src/web/sync-slate.html); --ok marks a reading within 0.1°. */
+  :root {
+    --ink:#ffffff; --ground:#000000; --dim:#8a8f98; --line:#2a2d33; --panel:#15171b;
+    --hm:#4fc3ff; --ss:#ffffff; --ff:#ffd400; --mark:#ffd400; --bad:#ff8a80; --ok:#3ddc97;
+    color-scheme: dark; box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html { height: 100%; background: var(--ground); }
+  body {
+    height: 100%; margin: 0; background: var(--ground); color: var(--ink);
+    font-family: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow: hidden;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 0; position: relative; z-index: 21; }
+  header h1 { margin: 0; font-size: clamp(26px, 7vw, 40px); font-weight: 700; flex: 1; min-width: 0; }
+  .home { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 52px; color: var(--dim);
+    text-decoration: none; font-size: 30px; border: 2px solid var(--line); border-radius: 999px; }
+  .home:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  .badge { color: var(--dim); font-size: 17px; white-space: nowrap; }
+  .badge.on { color: var(--ok); }
+
+  main { min-height: 0; position: relative; display: grid; place-items: center; container-type: size; }
+  .nums { display: grid; gap: min(3cqh, 18px); width: min(100%, 560px); padding: 0 16px; }
+  .read { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+  .read svg { width: min(18cqh, 96px); height: min(18cqh, 96px); }
+  .read .k { color: var(--dim); font-size: 19px; line-height: 1.1; }
+  .read .d { color: var(--dim); font-size: 15px; line-height: 1.2; }
+  .read .v { font-family: "Atkinson Hyperlegible Mono", "Roboto Mono", Menlo, Consolas, monospace; font-weight: 700;
+    font-variant-numeric: tabular-nums; font-size: min(15cqh, 17cqw, 88px); line-height: 1; white-space: nowrap; }
+  .read .v small { font-size: .45em; color: var(--dim); margin-left: .1em; }
+  #rRoll .v { color: var(--hm); } #rPitch .v { color: var(--ss); } #rYaw .v { color: var(--ff); }
+  .read .v.ok { color: var(--ok) !important; }
+  .tot { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 8px; color: var(--dim); font-size: 19px; }
+  .tot b { font-family: "Atkinson Hyperlegible Mono", Menlo, monospace; font-size: 34px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tot b.ok { color: var(--ok); }
+
+  .cam { position: absolute; inset: 0; background: #000; }
+  .cam[hidden], .nums[hidden] { display: none; }
+  .cam video, .cam svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cam video { object-fit: cover; }
+  .cam .bar { position: absolute; left: 0; right: 0; top: 8px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    font-family: "Atkinson Hyperlegible Mono", Menlo, monospace; font-size: 18px; color: #fff; text-shadow: 0 1px 3px #000; }
+  .cam .bar span { white-space: nowrap; }
+
+  footer { padding: 16px max(16px, env(safe-area-inset-left, 0px)) 12px; display: grid; gap: 12px; position: relative; z-index: 21;
+    background: var(--panel); border-radius: 20px 20px 0 0; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 20px; font-weight: 500; color: var(--ink); background: transparent; border: 2px solid var(--line);
+    border-radius: 999px; min-height: 52px; min-width: 52px; padding: 8px 16px; cursor: pointer; white-space: nowrap; touch-action: manipulation;
+  }
+  button:active { background: var(--line); }
+  button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  button:disabled { opacity: .35; pointer-events: none; }
+  .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; min-width: 72px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  .go { border-color: var(--mark); color: var(--mark); font-weight: 700; margin-left: auto; }
+  .grow { flex: 1; }
+  .hint { margin: 0; color: var(--dim); font-size: 17px; line-height: 1.35; min-height: 1.35em; }
+  .hint.warn { color: var(--mark); }
+  @media (max-height: 500px) {
+    header { padding-top: 6px; } header h1 { font-size: 24px; } .home { min-height: 44px; min-width: 44px; font-size: 24px; }
+    .nums { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .read { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; }
+    .read svg { display: none; }
+    .read .v { font-size: min(16cqh, 9cqw); }
+    .tot { grid-column: 1 / -1; }
+    footer { padding-top: 10px; padding-bottom: 8px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <a class="home" href="./" aria-label="首頁" data-i18n-attr="aria-label:homeAria">‹</a>
+    <h1 data-i18n="appTitle">水平儀</h1>
+    <span class="badge" id="calState" data-i18n="calOff">未校正</span>
+  </header>
+  <main id="stage">
+    <section class="nums" id="nums">
+      <div class="read" id="rRoll">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gRoll"><line x1="-40" y1="0" x2="40" y2="0" stroke="#4fc3ff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#4fc3ff"/></g></svg>
+        <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
+      </div>
+      <div class="read" id="rPitch">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><line x1="-40" y1="44" x2="40" y2="44" stroke="#2a2d33" stroke-width="2"/><g id="gPitch"><rect x="-6" y="-38" width="12" height="76" rx="4" fill="none" stroke="#ffffff" stroke-width="4"/></g></svg>
+        <div><div class="k" data-i18n="pitch">Pitch（前後）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">螢幕往後仰為 +</div></div>
+      </div>
+      <div class="read" id="rYaw">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><path d="M0 -40 L7 -18 L0 -24 L-7 -18 Z" fill="#ffd400"/><circle r="4" fill="#ffd400"/></g></svg>
+        <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
+      </div>
+      <div class="tot"><span data-i18n="total">總傾斜</span><b id="vTot">--.--°</b></div>
+    </section>
+    <div class="cam" id="cam" hidden>
+      <video id="vid" playsinline muted autoplay></video>
+      <svg id="ov" aria-hidden="true"></svg>
+      <div class="bar"><span id="cR">R --</span><span id="cP">P --</span><span id="cY">Y --</span></div>
+    </div>
+  </main>
+  <footer>
+    <div class="row">
+      <div class="seg" id="viewSeg" role="group" aria-label="顯示" data-i18n-attr="aria-label:viewAria">
+        <button data-v="nums" aria-pressed="true" data-i18n="viewNums">數值</button>
+        <button data-v="cam" aria-pressed="false" data-i18n="viewCam">相機</button>
+      </div>
+      <button class="go" id="start" data-i18n="start">開始</button>
+    </div>
+    <div class="row">
+      <button id="cal" class="grow" data-i18n="cal1">校正 ①</button>
+      <button id="yaw0" class="grow" data-i18n="yawZero">Yaw 歸零</button>
+      <button id="hold" class="grow" aria-pressed="false" data-i18n="hold">凍結</button>
+    </div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </footer>
+<script src="level.js"></script>
+</body>
+</html>

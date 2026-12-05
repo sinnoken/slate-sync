@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// check_web.js — 檢查三個網頁：程式語法正確；四種語言的字串 key 完全相同、{var} 一致；程式與標記用到的 key 都有定義。
+// check_web.js — 檢查四個網頁：程式語法正確；四種語言的字串 key 完全相同、{var} 一致；程式與標記用到的 key 都有定義。
 // 首頁檢查 web/ 內嵌的 <script>；場記板與分析器檢查原始碼（src/web/ 的範本與打包的程式），語法以 esbuild 打包檢查
-// （需先 npm ci）。場記板的字串在 src/web/slate.js，分析器的在 src/ 的其他模組。
+// （需先 npm ci）。場記板的字串在 src/web/slate.js，水平儀的在 src/web/level.js，分析器的在 src/ 的其他模組。
 // 用法：node tests/check_web.js
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -43,11 +43,13 @@ function bundledPage(name, template, entry, sources) {
   } catch (e) { return [name, h, src, e.message]; }
 }
 const SLATE_SRC = ['src/web/slate.js', 'src/web/slate-mode.js'].map(f => path.join(ROOT, f));
+const LEVEL_SRC = [path.join(ROOT, 'src/web/level.js')];
 const slatePage = () => bundledPage('場記板（src/web/slate.js）', 'src/web/sync-slate.html', 'src/web/slate.js', SLATE_SRC);
+const levelPage = () => bundledPage('水平儀（src/web/level.js）', 'src/web/sync-level.html', 'src/web/level.js', LEVEL_SRC);
 const analyzerPage = () => bundledPage('分析器（src/）', 'src/web/sync-analyzer.html', 'src/web/main.js',
-  jsUnder(path.join(ROOT, 'src')).filter(f => !SLATE_SRC.includes(f)));
+  jsUnder(path.join(ROOT, 'src')).filter(f => !SLATE_SRC.includes(f) && !LEVEL_SRC.includes(f)));
 
-for (const [name, h, src, err] of [inlinePage('web/index.html'), slatePage(), analyzerPage()]) {
+for (const [name, h, src, err] of [inlinePage('web/index.html'), slatePage(), levelPage(), analyzerPage()]) {
   if (err) {
     console.log(`✗ ${name}：語法錯誤 ${err}`);
     failed++;

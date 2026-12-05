@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// build.mjs — 建置網頁到 dist/：web/ 的檔案原樣複製（首頁、PWA 檔案）；場記板與分析器各由 src/web/ 的程式打包後
-// 內嵌進範本（單一 HTML 檔，存到本機直接開也能用）：slate.js → sync-slate.html、main.js → sync-analyzer.html。
+// build.mjs — 建置網頁到 dist/：web/ 的檔案原樣複製（首頁、PWA 檔案）；場記板、分析器與水平儀各由 src/web/ 的程式打包後
+// 內嵌進範本（單一 HTML 檔，存到本機直接開也能用）：slate.js → sync-slate.html、main.js → sync-analyzer.html、
+// level.js → sync-level.html。
 //
 // 用法：
 //   node scripts/build.mjs            # 建置一次
@@ -15,7 +16,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
 // Each page: its entry script, the template the bundle is inlined into, and the tag in the template it replaces.
-const PAGES = [['slate', 'sync-slate.html'], ['main', 'sync-analyzer.html']].map(([name, html]) => ({
+const PAGES = [['slate', 'sync-slate.html'], ['main', 'sync-analyzer.html'], ['level', 'sync-level.html']].map(([name, html]) => ({
   name, entry: path.join(ROOT, 'src', 'web', name + '.js'), template: path.join(ROOT, 'src', 'web', html),
   out: path.join(DIST, html), slot: `<script src="${name}.js"></script>`,
 }));
@@ -33,7 +34,7 @@ async function filesUnder(dir) {
 const watchExtras = {
   name: 'watch-extras',
   setup(build) {
-    build.onLoad({ filter: /[\\/]src[\\/]web[\\/](main|slate)\.js$/ }, async args => ({
+    build.onLoad({ filter: /[\\/]src[\\/]web[\\/](main|slate|level)\.js$/ }, async args => ({
       contents: await readFile(args.path, 'utf8'), loader: 'js', watchFiles: [...PAGES.map(p => p.template), ...await filesUnder(WEB)],
     }));
   },
