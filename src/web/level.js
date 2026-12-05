@@ -8,6 +8,8 @@ var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
 var SMOOTH = 0.12;        // exponential smoothing factor per sensor event
 var OK_DEG = 0.1;         // a reading within this many degrees counts as level
+var BUB_R = 38, BUB_MAX = 5;   // bubble travel (svg units) and the tilt that reaches the edge
+function bubR(deg) { return BUB_R * Math.sqrt(deg / BUB_MAX); }
 
 // ---- i18n: every page uses the same detection; the choice is shared through localStorage ----
 var LANGS = ['zh-Hant', 'en', 'ja', 'ko'];
@@ -28,18 +30,20 @@ var I18N = {
   'zh-Hant': {
     appTitle: '水平儀', homeAria: '首頁',
     roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（前後）', pitchD: '螢幕往後仰為 +；點一下凍結',
-    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜',
+    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜', totalD: '泡泡偏向較高的一側；綠圈 0.1°',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
-    cal1: '校正 ①', cal2: '校正 ②', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
+    cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
-    hintRun: '讀取中。第一次使用建議先校正：放在一個面上按「校正 ①」。',
+    hintRun: '讀取中。要準到 0.1° 請先校正：手機固定在雲台上，按「校正」後慢慢轉 Pan。',
     hintNoData: '收不到感測器資料：請用 https 網址，並在 Safari／Chrome 直接開啟，不要在其他 App 內開。',
     hintDenied: '感測器權限被拒：請到瀏覽器的網站設定允許「動作與方向」，再重新整理。',
     hintNoSensor: '這個瀏覽器讀不到動作感測器。',
-    hintMeasure: '量測中，別碰手機…',
-    hintCal1Done: '① 完成。原地把手機轉 180°（螢幕朝另一邊），放回同一位置，再按「校正 ②」。',
-    hintCalDone: '校正完成：手機本身的偏差已扣除，之後會記住。長按「校正 ①」可清除。',
-    hintCalCleared: '已清除校正。',
+    hintCalTurn: '慢慢轉 Pan：已轉 {deg}°。轉滿一圈自動完成；轉過 90° 也可以按「完成」。',
+    hintCalShort: '只轉了 {deg}°，至少要 90°。已取消，請再試一次。',
+    hintCalNoisy: '讀數不穩（殘差 {rms}°），沒有存。請把手機夾牢、轉慢一點再試。',
+    hintCalDone: '校正完成：扣除手機偏差 Roll {r}°、Pitch {p}°（校正時腳架傾斜 {tilt}°）。之後會記住。',
+    hintCalNoYaw: '讀不到方向感測器，沒辦法用轉 Pan 校正。',
+    hintCalReset: '已恢復預設：不扣任何偏差。',
     hintShake: '手機在晃動，請放穩。',
     hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
     hintCamFail: '開不了相機：需要 https 網址並允許相機權限。',
@@ -49,18 +53,20 @@ var I18N = {
   en: {
     appTitle: 'Level', homeAria: 'Home',
     roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (front to back)', pitchD: '+ when the screen leans back. Tap to hold',
-    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt',
+    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt', totalD: 'The bubble drifts to the high side; green ring 0.1°',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
-    cal1: 'Calibrate ①', cal2: 'Calibrate ②', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
+    cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
-    hintRun: 'Reading. On first use, calibrate: set the phone on a surface and tap “Calibrate ①”.',
+    hintRun: 'Reading. For 0.1° accuracy, calibrate first: fix the phone on the head, tap “Calibrate” and pan slowly.',
     hintNoData: 'No sensor data: open the page from an https address, directly in Safari or Chrome, not inside another app.',
     hintDenied: 'Sensor access was denied: allow “Motion & Orientation” in the browser’s site settings, then reload.',
     hintNoSensor: 'This browser cannot read the motion sensors.',
-    hintMeasure: 'Measuring, don’t touch the phone…',
-    hintCal1Done: '① done. Turn the phone 180° where it stands (screen facing the other way), put it back in the same place and tap “Calibrate ②”.',
-    hintCalDone: 'Calibrated: the phone’s own offset is removed and remembered. Long-press “Calibrate ①” to clear it.',
-    hintCalCleared: 'Calibration cleared.',
+    hintCalTurn: 'Pan slowly: {deg}° so far. A full turn finishes by itself; past 90° you can tap “Done”.',
+    hintCalShort: 'Only {deg}° turned; at least 90° is needed. Cancelled, try again.',
+    hintCalNoisy: 'The readings were unsteady ({rms}° residual), nothing saved. Clamp the phone firmly and pan more slowly.',
+    hintCalDone: 'Calibrated: removing the phone’s offset of roll {r}°, pitch {p}° (the head was tilted {tilt}° meanwhile). Remembered.',
+    hintCalNoYaw: 'No orientation sensor, so pan calibration is not possible.',
+    hintCalReset: 'Back to default: no offset removed.',
     hintShake: 'The phone is moving; hold it still.',
     hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
     hintCamFail: 'Cannot open the camera: it needs an https address and camera permission.',
@@ -70,18 +76,20 @@ var I18N = {
   ja: {
     appTitle: '水準器', homeAria: 'ホーム',
     roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（前後）', pitchD: '画面が後ろに傾くと +。タップで固定',
-    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き',
+    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き', totalD: '泡は高い側へ寄ります。緑の円が 0.1°',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
-    cal1: '校正 ①', cal2: '校正 ②', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
+    cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
-    hintRun: '読み取り中。初回は校正をおすすめします：平らな面に置いて「校正 ①」を押します。',
+    hintRun: '読み取り中。0.1° の精度には校正が必要です：雲台に固定し「校正」を押してゆっくりパンします。',
     hintNoData: 'センサーのデータが届きません：https のアドレスで、Safari／Chrome から直接開いてください（他のアプリ内では不可）。',
     hintDenied: 'センサーへのアクセスが拒否されました：ブラウザのサイト設定で「モーションと画面の向き」を許可し、再読み込みしてください。',
     hintNoSensor: 'このブラウザではモーションセンサーを読み取れません。',
-    hintMeasure: '測定中、触らないでください…',
-    hintCal1Done: '① 完了。その場でスマートフォンを 180° 回し（画面を反対側に向け）、同じ位置に置いて「校正 ②」を押します。',
-    hintCalDone: '校正しました：本体のずれを差し引き、記憶します。「校正 ①」の長押しで解除します。',
-    hintCalCleared: '校正を解除しました。',
+    hintCalTurn: 'ゆっくりパン：{deg}° 回転。一周で自動的に完了。90° 以上なら「完了」も押せます。',
+    hintCalShort: '{deg}° しか回っていません（90° 以上必要）。中止しました。もう一度どうぞ。',
+    hintCalNoisy: '読み取りが不安定（残差 {rms}°）なので保存しませんでした。しっかり固定し、ゆっくり回してください。',
+    hintCalDone: '校正しました：ロール {r}°、ピッチ {p}° のずれを差し引きます（校正中の雲台の傾き {tilt}°）。記憶します。',
+    hintCalNoYaw: '方位センサーが読めないため、パン校正はできません。',
+    hintCalReset: '初期状態に戻しました：ずれは差し引きません。',
     hintShake: 'スマートフォンが動いています。静止させてください。',
     hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
     hintCamFail: 'カメラを開けません：https のアドレスとカメラの許可が必要です。',
@@ -91,18 +99,20 @@ var I18N = {
   ko: {
     appTitle: '수평계', homeAria: '홈',
     roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(앞뒤)', pitchD: '화면이 뒤로 기울면 +. 누르면 고정',
-    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기',
+    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기', totalD: '거품은 높은 쪽으로 갑니다. 초록 원이 0.1°',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
-    cal1: '보정 ①', cal2: '보정 ②', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
+    cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
-    hintRun: '읽는 중. 처음에는 보정을 권장합니다: 평평한 면에 놓고 "보정 ①"을 누르세요.',
+    hintRun: '읽는 중. 0.1° 정확도가 필요하면 먼저 보정하세요: 헤드에 고정하고 "보정"을 누른 뒤 천천히 팬하세요.',
     hintNoData: '센서 데이터가 없습니다: https 주소로, 다른 앱 안이 아닌 Safari／Chrome에서 직접 여세요.',
     hintDenied: '센서 접근이 거부되었습니다: 브라우저의 사이트 설정에서 "동작 및 방향"을 허용한 뒤 새로고침하세요.',
     hintNoSensor: '이 브라우저는 동작 센서를 읽을 수 없습니다.',
-    hintMeasure: '측정 중, 휴대폰을 건드리지 마세요…',
-    hintCal1Done: '① 완료. 그 자리에서 휴대폰을 180° 돌려(화면이 반대쪽을 향하게) 같은 위치에 놓고 "보정 ②"를 누르세요.',
-    hintCalDone: '보정 완료: 휴대폰 자체의 오차를 빼고 기억합니다. "보정 ①"을 길게 누르면 해제됩니다.',
-    hintCalCleared: '보정을 해제했습니다.',
+    hintCalTurn: '천천히 팬: {deg}° 회전. 한 바퀴면 자동 완료, 90° 이상이면 "완료"를 눌러도 됩니다.',
+    hintCalShort: '{deg}°만 돌렸습니다(90° 이상 필요). 취소했으니 다시 시도하세요.',
+    hintCalNoisy: '읽기가 불안정해(잔차 {rms}°) 저장하지 않았습니다. 휴대폰을 단단히 고정하고 더 천천히 돌리세요.',
+    hintCalDone: '보정 완료: 롤 {r}°, 피치 {p}°의 오차를 뺍니다(보정 중 헤드 기울기 {tilt}°). 기억합니다.',
+    hintCalNoYaw: '방향 센서를 읽을 수 없어 팬 보정을 할 수 없습니다.',
+    hintCalReset: '기본값으로 되돌렸습니다: 오차를 빼지 않습니다.',
     hintShake: '휴대폰이 움직이고 있습니다. 고정해 주세요.',
     hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
     hintCamFail: '카메라를 열 수 없습니다: https 주소와 카메라 권한이 필요합니다.',
@@ -136,11 +146,12 @@ window.addEventListener('storage', function (e) { if (e.key === 'slate-lang' || 
 var grav = null;          // smoothed "up" vector in screen coordinates (x right, y up, z out of the screen)
 var sign = 0;             // +1 or -1: platforms disagree on the sign of accelerationIncludingGravity
 var hs = null, hc = null; // smoothed sin/cos of the heading
-var cal = { r: 0, p: 0, ok: false }, cal1 = null, yaw0 = 0;
+var cal = { r: 0, p: 0, ok: false }, yaw0 = 0, hintVars = null;
+var rawHead = null, calRun = null;   // unsmoothed heading (radians), and the pan calibration in progress
 var held = null, hold = false, view = 'nums', stream = null, running = false, hintKey = 'hintStart';
 try { var sv = JSON.parse(localStorage.getItem('level-cal') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
-function setHint(key, warn) { hintKey = key; $('hint').textContent = key ? t(key) : ''; $('hint').classList.toggle('warn', !!warn); }
+function setHint(key, warn, vars) { hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : ''; $('hint').classList.toggle('warn', !!warn); }
 function screenAngle() {
   var o = screen.orientation;
   return ((o && typeof o.angle === 'number') ? o.angle : (window.orientation || 0)) / D;
@@ -155,6 +166,7 @@ function onMotion(e) {
   var v = [a.x * Math.cos(ang) - a.y * Math.sin(ang), a.x * Math.sin(ang) + a.y * Math.cos(ang), a.z];
   if (!sign) { if (Math.abs(v[1]) > 6) sign = v[1] > 0 ? 1 : -1; else return; }
   v = v.map(function (x) { return x * sign; });
+  if (calRun) calSample(v);
   grav = grav ? grav.map(function (x, i) { return x + SMOOTH * (v[i] - x); }) : v;
   render();
 }
@@ -166,6 +178,7 @@ function onOrientation(e) {
   var Y = Math.sin(a) * -Math.sin(c) + Math.cos(a) * Math.sin(b) * Math.cos(c);
   if (Math.hypot(X, Y) < 0.2) return;   // lying flat: the back points down and has no heading
   var h = Math.atan2(X, Y);
+  rawHead = h;
   hs = hs === null ? Math.sin(h) : hs + SMOOTH * (Math.sin(h) - hs);
   hc = hc === null ? Math.cos(h) : hc + SMOOTH * (Math.cos(h) - hc);
 }
@@ -177,7 +190,7 @@ function angles() {
 }
 
 // ---- Rendering ----
-var sgn = function (v, d) { return (v >= 0 ? '+' : '') + v.toFixed(d); };
+var sgn = function (v, d) { var s = v.toFixed(d); if (Number(s) === 0) s = (0).toFixed(d); return (s.charAt(0) === '-' ? '' : '+') + s; };   // no “-0.0”
 function setVal(el, text) { el.firstChild.nodeValue = text; }
 function render() {
   var m = angles(); if (!m) return;
@@ -187,14 +200,19 @@ function render() {
   var y = h === null ? null : ((h - yaw0 + 540) % 360) - 180;
   setVal($('vRoll'), sgn(r, 2)); setVal($('vPitch'), sgn(p, 2)); setVal($('vYaw'), y === null ? '---.-' : sgn(y, 1));
   $('vRoll').classList.toggle('ok', Math.abs(r) < OK_DEG); $('vPitch').classList.toggle('ok', Math.abs(p) < OK_DEG);
-  $('vTot').textContent = tot.toFixed(2) + '°'; $('vTot').classList.toggle('ok', tot < OK_DEG);
+  setVal($('vTot'), tot.toFixed(2)); $('vTot').classList.toggle('ok', tot < OK_DEG);
+  // Bubble: drifts to the high side, seen from above with "away from you" at the top (right side high → right;
+  // screen leaning back → the near side is high → down). Square-root scale so 0.1° is still visible; edge at 5°.
+  var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
+  $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (p * k).toFixed(2));
+  $('gBub').setAttribute('fill', tot < OK_DEG ? '#3ddc97' : '#ffffff');
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
   $('gPitch').setAttribute('transform', 'rotate(' + (-p * 4).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
   var shaking = m.n < 8 || m.n > 11.6;
-  if (shaking && hintKey !== 'hintMeasure') setHint('hintShake', true);
+  if (shaking && !calRun) setHint('hintShake', true);
   else if (!shaking && hintKey === 'hintShake') setHint(view === 'cam' ? 'hintCam' : 'hintRun');
 }
 function drawOverlay(r, p, tot) {
@@ -219,10 +237,11 @@ function drawOverlay(r, p, tot) {
 }
 function renderStatic() {
   $('calState').textContent = t(cal.ok ? 'calOn' : 'calOff'); $('calState').classList.toggle('on', cal.ok);
-  $('cal').textContent = t(cal1 ? 'cal2' : 'cal1');
+  $('cal').textContent = t(calRun ? 'calDone' : 'cal');
+  $('calReset').hidden = !cal.ok || !!calRun;
   $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold);
   $('cR').classList.toggle('held', hold); $('cP').classList.toggle('held', hold);
-  if (hintKey) $('hint').textContent = t(hintKey);
+  if (hintKey) $('hint').textContent = t(hintKey, hintVars);
   var ticks = '';
   for (var k = 0; k < 24; k++) {
     var L = k % 6 === 0 ? 8 : 4, a = k * 15 / D;
@@ -230,6 +249,7 @@ function renderStatic() {
       '" y2="' + (-Math.cos(a) * (46 - L)).toFixed(1) + '" stroke="#4a4f57" stroke-width="1.5"/>';
   }
   $('gTicks').innerHTML = ticks;
+  [['ring01', 0.1], ['ring05', 0.5], ['ring2', 2]].forEach(function (q) { $(q[0]).setAttribute('r', bubR(q[1]).toFixed(1)); });
 }
 
 // ---- Actions ----
@@ -264,59 +284,90 @@ $('start').addEventListener('click', function () { start(false); });
 // A tap anywhere on the readings starts too, so the prompt appears whatever the user tries first.
 $('stage').addEventListener('click', function () { if (!running) start(false); });
 
-function average(ms) {
-  return new Promise(function (res) {
-    var rs = [], ps = [], t0 = performance.now();
-    (function tick() {
-      var m = angles(); if (m) { rs.push(m.r); ps.push(m.p); }
-      if (performance.now() - t0 < ms) setTimeout(tick, 40);
-      else res(rs.length ? { r: rs.reduce(function (s, x) { return s + x; }, 0) / rs.length, p: ps.reduce(function (s, x) { return s + x; }, 0) / ps.length } : null);
-    })();
-  });
+// ---- Pan calibration ----
+// With the phone clamped on a head, panning turns the head's own tilt T around in the phone's frame while the phone's
+// offset o (sensor, case, clamp) stays put, so the readings trace a circle: (r, p)(θ) = o + rot(±θ)·T. θ comes from the
+// orientation sensor, which makes the model linear in (o_r, o_p, a, b); a least-squares fit over the whole arc gives the
+// centre o. Any arc from 90° works (wider is better), the head needn't be level and the turn needn't be even or exact.
+// The rotation's handedness depends on the platform's sensor conventions, so both are fitted and the better one kept.
+var MIN_SPAN = 90, FULL_SPAN = 350, MAX_RMS = 0.2;
+function calSample(v) {
+  var n = Math.hypot(v[0], v[1], v[2]);
+  if (rawHead === null || Math.abs(n - 9.81) > 0.3) return;                                // moving: not pure gravity
+  if (grav && Math.hypot(v[0] - grav[0], v[1] - grav[1], v[2] - grav[2]) > 0.25) return;   // a jolt
+  var d = rawHead - calRun.last; d = Math.atan2(Math.sin(d), Math.cos(d));
+  calRun.last = rawHead; calRun.th += d;
+  calRun.lo = Math.min(calRun.lo, calRun.th); calRun.hi = Math.max(calRun.hi, calRun.th);
+  calRun.pts.push([calRun.th, Math.atan2(v[0], v[1]) * D, Math.atan2(v[2], Math.hypot(v[0], v[1])) * D]);
+  var span = (calRun.hi - calRun.lo) * D, now = performance.now();
+  if (span >= FULL_SPAN) { finishCal(); return; }
+  if (now - calRun.shown > 200) { calRun.shown = now; setHint('hintCalTurn', false, { deg: Math.round(span) }); }
 }
-// Two-position reversal: turning the phone 180° about the vertical flips the true roll and pitch but not the phone's own
-// offset, so the mean of the two readings is that offset.
-var pressTimer = null, longPressed = false;
-$('cal').addEventListener('pointerdown', function () {
-  longPressed = false;
-  pressTimer = setTimeout(function () {
-    longPressed = true; cal = { r: 0, p: 0, ok: false }; cal1 = null;
-    try { localStorage.removeItem('level-cal'); } catch (e) {}
-    setHint('hintCalCleared'); renderStatic(); render();
-  }, 800);
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('cal').addEventListener(ev, function () { clearTimeout(pressTimer); }); });
-$('cal').addEventListener('click', function () {
-  if (longPressed) return;
-  (grav ? Promise.resolve(true) : start(false)).then(function (ok) {
-    if (!ok || !grav) return;
-    setHint('hintMeasure');
-    $('cal').disabled = true;
-    average(1500).then(function (m) {
-      $('cal').disabled = false;
-      if (!m) { setHint('hintNoData', true); return; }
-      if (!cal1) { cal1 = m; setHint('hintCal1Done'); }
-      else {
-        cal = { r: (cal1.r + m.r) / 2, p: (cal1.p + m.p) / 2, ok: true }; cal1 = null;
-        try { localStorage.setItem('level-cal', JSON.stringify({ r: cal.r, p: cal.p })); } catch (e) {}
-        setHint('hintCalDone');
-      }
-      renderStatic(); render();
-    });
+function solve4(A, y) {   // Gaussian elimination with partial pivoting
+  var M = A.map(function (row, i) { return row.concat([y[i]]); }), n = 4, i, j, k;
+  for (i = 0; i < n; i++) {
+    var piv = i; for (k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[piv][i])) piv = k;
+    var tmp = M[i]; M[i] = M[piv]; M[piv] = tmp;
+    if (Math.abs(M[i][i]) < 1e-9) return null;
+    for (k = i + 1; k < n; k++) { var f = M[k][i] / M[i][i]; for (j = i; j <= n; j++) M[k][j] -= f * M[i][j]; }
+  }
+  var x = [0, 0, 0, 0];
+  for (i = n - 1; i >= 0; i--) { var s = M[i][n]; for (j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; }
+  return x;
+}
+function fitCircle(pts, hand) {
+  var A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], y = [0, 0, 0, 0], rows = [];
+  pts.forEach(function (q) {
+    var c = Math.cos(q[0]), s = Math.sin(q[0]) * hand;
+    rows.push([[1, 0, c, -s], q[1]], [[0, 1, s, c], q[2]]);   // r = o_r + a·cos − b·sin ;  p = o_p + a·sin + b·cos
   });
+  rows.forEach(function (rw) { for (var i = 0; i < 4; i++) { y[i] += rw[0][i] * rw[1]; for (var j = 0; j < 4; j++) A[i][j] += rw[0][i] * rw[0][j]; } });
+  var x = solve4(A, y); if (!x) return null;
+  var ss = 0; rows.forEach(function (rw) { var e = rw[1]; for (var i = 0; i < 4; i++) e -= rw[0][i] * x[i]; ss += e * e; });
+  return { r: x[0], p: x[1], tilt: Math.hypot(x[2], x[3]), rms: Math.sqrt(ss / rows.length) };
+}
+function startCal() {
+  if (rawHead === null) { setHint('hintCalNoYaw', true); return; }
+  calRun = { pts: [], th: 0, lo: 0, hi: 0, last: rawHead, shown: 0 };
+  setHint('hintCalTurn', false, { deg: 0 }); renderStatic();
+}
+function finishCal() {
+  var run = calRun, span = (run.hi - run.lo) * D; calRun = null;
+  if (span < MIN_SPAN) { setHint('hintCalShort', true, { deg: Math.round(span) }); renderStatic(); return; }
+  var a = fitCircle(run.pts, 1), b = fitCircle(run.pts, -1), f = !a ? b : !b ? a : (a.rms <= b.rms ? a : b);
+  if (!f || f.rms > MAX_RMS) { setHint('hintCalNoisy', true, { rms: f ? f.rms.toFixed(2) : '?' }); renderStatic(); return; }
+  cal = { r: f.r, p: f.p, ok: true }; held = null;
+  try { localStorage.setItem('level-cal', JSON.stringify({ r: cal.r, p: cal.p })); } catch (e) {}
+  setHint('hintCalDone', false, { r: sgn(f.r, 2), p: sgn(f.p, 2), tilt: f.tilt.toFixed(2) });
+  renderStatic(); render();
+}
+$('cal').addEventListener('click', function () {
+  if (calRun) { finishCal(); return; }
+  (grav ? Promise.resolve(true) : start(false)).then(function (ok) { if (ok && grav) startCal(); else if (ok) setHint('hintNoData', true); });
+});
+// Back to the default: no offset removed.
+$('calReset').addEventListener('click', function () {
+  cal = { r: 0, p: 0, ok: false }; held = null;
+  try { localStorage.removeItem('level-cal'); } catch (e) {}
+  setHint('hintCalReset'); renderStatic(); render();
 });
 function zeroYaw() { var h = heading(); if (h === null) { setHint(running ? 'hintNoData' : 'hintStart', true); return; } yaw0 = h; setHint('hintYawZero'); render(); }
 function toggleHold() {
   hold = !hold; held = null;
   var m = angles(); if (hold && m) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };   // freeze what is on screen now
   renderStatic(); setHint(hold ? 'hintHold' : (view === 'cam' ? 'hintCam' : 'hintRun')); if (!hold) render(); }
-// The readings are the controls: Roll or Pitch toggles hold, Yaw zeroes it (number view and camera bar alike).
+// The readings are the controls: Roll, Pitch or the total tilt toggles hold, Yaw zeroes it (number view and camera bar alike).
 // Before the sensors run, a tap on the stage starts them instead (see start()).
-function tapTarget(el, fn) {
-  el.addEventListener('click', function (e) { if (!running) return; e.stopPropagation(); fn(); });
-  el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (running) fn(); else start(false); } });
+// A short yellow flash on the tapped reading, plus a tick of vibration where the phone supports it (not iOS Safari).
+function flash(el) {
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
 }
-['rRoll', 'rPitch', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
+function tapTarget(el, fn) {
+  el.addEventListener('click', function (e) { if (!running) return; e.stopPropagation(); fn(); flash(el); });
+  el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (running) { fn(); flash(el); } else start(false); } });
+}
+['rRoll', 'rPitch', 'rTot', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
 ['rYaw', 'cY'].forEach(function (id) { tapTarget($(id), zeroYaw); });
 
 function setView(v) {
