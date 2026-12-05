@@ -30,7 +30,7 @@ var I18N = {
   'zh-Hant': {
     appTitle: '水平儀', homeAria: '首頁',
     roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（俯仰）', pitchD: '鏡頭朝上為 +；點一下凍結',
-    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜', totalD: '泡泡偏向較高的一側；綠圈 0.1°',
+    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜', totalD: '泡泡偏向較高的一側；內圈 0.1°',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
     cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
@@ -53,7 +53,7 @@ var I18N = {
   en: {
     appTitle: 'Level', homeAria: 'Home',
     roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (up and down)', pitchD: '+ when the lens points up. Tap to hold',
-    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt', totalD: 'The bubble drifts to the high side; green ring 0.1°',
+    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt', totalD: 'The bubble drifts to the high side; inner ring 0.1°',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
     cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
@@ -76,7 +76,7 @@ var I18N = {
   ja: {
     appTitle: '水準器', homeAria: 'ホーム',
     roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（上下）', pitchD: 'レンズが上向きで +。タップで固定',
-    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き', totalD: '泡は高い側へ寄ります。緑の円が 0.1°',
+    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き', totalD: '泡は高い側へ寄ります。内側の円が 0.1°',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
     cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
@@ -99,7 +99,7 @@ var I18N = {
   ko: {
     appTitle: '수평계', homeAria: '홈',
     roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(상하)', pitchD: '렌즈가 위를 향하면 +. 누르면 고정',
-    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기', totalD: '거품은 높은 쪽으로 갑니다. 초록 원이 0.1°',
+    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기', totalD: '거품은 높은 쪽으로 갑니다. 안쪽 원이 0.1°',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
     cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
@@ -196,6 +196,19 @@ function angles() {
 // ---- Rendering ----
 var sgn = function (v, d) { var s = v.toFixed(d); if (Number(s) === 0) s = (0).toFixed(d); return (s.charAt(0) === '-' ? '' : '+') + s; };   // no “-0.0”
 function setVal(el, text) { el.firstChild.nodeValue = text; }
+// Every block uses the same rule: green within OK_DEG of zero, back to its colour past 1.5 × OK_DEG (so noise at the
+// edge doesn't flicker), with one green pulse and a short vibration (where supported) on reaching zero.
+var zeroState = {};
+function atZero(id, dev) {
+  var was = !!zeroState[id], now = was ? dev < OK_DEG * 1.5 : dev < OK_DEG;
+  if (now === was) return;
+  zeroState[id] = now; var el = $(id);
+  el.classList.toggle('ok', now);
+  if (now && running) {
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+  }
+}
 function render() {
   var m = angles(); if (!m) return;
   // Hold freezes roll and pitch only; yaw keeps updating.
@@ -203,13 +216,12 @@ function render() {
   var r = held.r, p = held.p, tot = Math.hypot(r, p), h = heading();
   var y = h === null ? null : ((h - yaw0 + 540) % 360) - 180;
   setVal($('vRoll'), sgn(r, 2)); setVal($('vPitch'), sgn(p, 2)); setVal($('vYaw'), y === null ? '---.-' : sgn(y, 1));
-  $('vRoll').classList.toggle('ok', Math.abs(r) < OK_DEG); $('vPitch').classList.toggle('ok', Math.abs(p) < OK_DEG);
-  setVal($('vTot'), tot.toFixed(2)); $('vTot').classList.toggle('ok', tot < OK_DEG);
+  setVal($('vTot'), tot.toFixed(2));
+  atZero('rRoll', Math.abs(r)); atZero('rPitch', Math.abs(p)); atZero('rYaw', y === null ? Infinity : Math.abs(y)); atZero('rTot', tot);
   // Bubble: drifts to the high side, seen from above with "away from you" at the top (right side high → right;
   // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge at 5°.
   var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
   $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
-  $('gBub').setAttribute('fill', tot < OK_DEG ? '#3ddc97' : '#ffffff');
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
   // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
   $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-40, Math.min(40, p * 4)).toFixed(2) + ')');
@@ -251,7 +263,7 @@ function renderStatic() {
   for (var k = 0; k < 24; k++) {
     var L = k % 6 === 0 ? 8 : 4, a = k * 15 / D;
     ticks += '<line x1="' + (Math.sin(a) * 46).toFixed(1) + '" y1="' + (-Math.cos(a) * 46).toFixed(1) + '" x2="' + (Math.sin(a) * (46 - L)).toFixed(1) +
-      '" y2="' + (-Math.cos(a) * (46 - L)).toFixed(1) + '" stroke="#4a4f57" stroke-width="1.5"/>';
+      '" y2="' + (-Math.cos(a) * (46 - L)).toFixed(1) + '" stroke="#4a4f57" stroke-width="2"/>';
   }
   $('gTicks').innerHTML = ticks;
   [['ring01', 0.1], ['ring05', 0.5], ['ring2', 2]].forEach(function (q) { $(q[0]).setAttribute('r', bubR(q[1]).toFixed(1)); });
