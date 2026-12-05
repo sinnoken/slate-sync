@@ -1,9 +1,10 @@
 // Offline support for the slate: cache the app shell on install, serve from cache first and refresh in the
 // background, so the app opens instantly and works on set without a network. Content updates need no VERSION bump;
 // bump it only when the service worker itself changes or old caches must be cleared.
-const VERSION = 'slate-v5';
-const SHELL = ['./', './index.html', './sync-slate.html', './sync-level.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'slate-v6';
+const SHELL = ['./', './index.html', './sync-slate.html', './sync-level.html', './manifest.webmanifest', './level.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
+  './icons/level-192.png', './icons/level-512.png', './icons/level-maskable-512.png', './icons/level-apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

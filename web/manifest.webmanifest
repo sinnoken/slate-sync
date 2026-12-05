@@ -1,4 +1,5 @@
 {
+  "id": "./sync-slate.html",
   "name": "Sync Slate",
   "short_name": "Sync Slate",
   "description": "Sync clock for multicam shoots: square wave, beep, waveform code and LTC.",
