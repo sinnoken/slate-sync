@@ -2,7 +2,7 @@
 // 建置時由 scripts/build.mjs 打包後內嵌進 src/web/sync-level.html。
 //
 // 角度定義（以螢幕目前的方向為準，直拿、橫拿都一樣）：
-//   Roll：螢幕平面內的傾斜，右邊高為 +。Pitch：螢幕往後仰為 +。Yaw：手機背面（鏡頭）的水平朝向，順時針為 +，只有相對值。
+//   Roll：螢幕平面內的傾斜，右邊高為 +。Pitch：鏡頭（手機背面）的仰角，朝上為 +。Yaw：手機背面（鏡頭）的水平朝向，順時針為 +，只有相對值。
 // 手機直立時方向感測器的 beta／gamma 會遇到萬向鎖，所以 Roll／Pitch 直接由重力向量計算；Yaw 由完整旋轉矩陣算鏡頭方向。
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
@@ -51,8 +51,8 @@ var I18N = {
   },
   en: {
     appTitle: 'Level', homeAria: 'Home',
-    roll: 'Roll (side to side)', pitch: 'Pitch (up and down)',
-    yaw: 'Yaw (turn)', total: 'Total tilt',
+    roll: 'Roll', pitch: 'Pitch',
+    yaw: 'Yaw', total: 'Total tilt',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
     cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
@@ -167,8 +167,11 @@ function onMotion(e) {
   v = v.map(function (x) { return x * sign; });
   if (calRun) calSample(v);
   grav = grav ? grav.map(function (x, i) { return x + SMOOTH * (v[i] - x); }) : v;
-  render();
+  scheduleRender();
 }
+// Sensors fire at up to 100 Hz; draw at most once per frame (the camera overlay is rebuilt on every draw).
+var frame = 0;
+function scheduleRender() { if (!frame) frame = requestAnimationFrame(function () { frame = 0; render(); }); }
 function onOrientation(e) {
   if (e.alpha === null || e.alpha === undefined) return;
   var a = e.alpha / D, b = e.beta / D, c = e.gamma / D;
@@ -210,6 +213,7 @@ function atZero(id, dev) {
 }
 function render() {
   var m = angles(); if (!m) return;
+  $('dial').classList.remove('idle');
   // Hold freezes roll and pitch only; yaw keeps updating.
   if (!hold || !held) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };
   var r = held.r, p = held.p, tot = Math.hypot(r, p), h = heading();
@@ -218,12 +222,11 @@ function render() {
   setVal($('vTot'), tot.toFixed(2));
   atZero('rRoll', Math.abs(r)); atZero('rPitch', Math.abs(p)); atZero('rYaw', y === null ? Infinity : Math.abs(y)); atZero('rTot', tot);
   // Bubble: drifts to the high side, seen from above with "away from you" at the top (right side high → right;
-  // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge at 5°.
-  var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);   // square-root scale, edge of travel at 5°
+  // lens up → the far side is high → up). Square-root scale so 0.1° is still visible; edge of travel at 5°.
+  var k = BUB_R * Math.sqrt(Math.min(tot, BUB_MAX) / BUB_MAX) / (tot || 1);
   $('gBub').setAttribute('cx', (r * k).toFixed(2)); $('gBub').setAttribute('cy', (-p * k).toFixed(2));
   $('gRoll').setAttribute('transform', 'rotate(' + (-r * 4).toFixed(2) + ')');
-  // Pitch dial: the horizon as the camera sees it; lens up moves the horizon down.
-  // Pitch: 2.8 units per degree inside the 29.2-radius disc, so 9° reaches the edge.
+  // Pitch: the horizon as the camera sees it (lens up moves it down), 2.8 units per degree in the 29.2-radius disc.
   $('gPitch').setAttribute('transform', 'translate(0 ' + Math.max(-25.2, Math.min(25.2, p * 2.8)).toFixed(2) + ')');
   $('gYaw').setAttribute('transform', 'rotate(' + (y === null ? 0 : y).toFixed(1) + ')');
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
@@ -256,7 +259,7 @@ function renderStatic() {
   $('calState').textContent = t(cal.ok ? 'calOn' : 'calOff'); $('calState').classList.toggle('on', cal.ok);
   $('cal').textContent = t(calRun ? 'calDone' : 'cal');
   $('calReset').hidden = !cal.ok || !!calRun;
-  $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold);
+  $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold); $('dial').classList.toggle('held', hold);
   $('cR').classList.toggle('held', hold); $('cP').classList.toggle('held', hold);
   if (hintKey) $('hint').textContent = t(hintKey, hintVars);
 }
@@ -266,7 +269,10 @@ function keepAwake() {
   if (!('wakeLock' in navigator)) return;
   navigator.wakeLock.request('screen').catch(function () { setHint('hintWakeFail', true); });
 }
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && running) keepAwake(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') { if (running) keepAwake(); if (view === 'cam' && !stream) setView('cam'); }
+  else if (stream) { stream.getTracks().forEach(function (tr) { tr.stop(); }); stream = null; }   // don't hold the camera in the background
+});
 // iOS asks for "Motion & Orientation" only from requestPermission() called inside a tap, and shows one prompt for both
 // event types. Ask for motion first, inside the tap; the orientation request then resolves from the same grant.
 // Calling both at once can make the second one reject on iOS, which used to end in a "denied" hint with no prompt shown.
@@ -282,7 +288,7 @@ function start(quiet) {
     window.addEventListener('devicemotion', onMotion);
     window.addEventListener('deviceorientation', onOrientation);
     running = true;
-    setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
+    if (!quiet) setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
     keepAwake();
     $('start').hidden = true;
     setHint('hintRun');
@@ -302,7 +308,7 @@ $('stage').addEventListener('click', function () { if (!running) start(false); }
 var MIN_SPAN = 90, FULL_SPAN = 350, MAX_RMS = 0.2;
 function calSample(v) {
   var n = Math.hypot(v[0], v[1], v[2]);
-  if (rawHead === null || Math.abs(n - 9.81) > 0.3) return;                                // moving: not pure gravity
+  if (rawHead === null || Math.abs(n - calRun.g) > 0.3) return;                             // moving: not pure gravity
   if (grav && Math.hypot(v[0] - grav[0], v[1] - grav[1], v[2] - grav[2]) > 0.25) return;   // a jolt
   var d = rawHead - calRun.last; d = Math.atan2(Math.sin(d), Math.cos(d));
   calRun.last = rawHead; calRun.th += d;
@@ -335,9 +341,14 @@ function fitCircle(pts, hand) {
   var ss = 0; rows.forEach(function (rw) { var e = rw[1]; for (var i = 0; i < 4; i++) e -= rw[0][i] * x[i]; ss += e * e; });
   return { r: x[0], p: x[1], tilt: Math.hypot(x[2], x[3]), rms: Math.sqrt(ss / rows.length) };
 }
+// Switch offsets; a held reading moves by the change in offset, so it still shows the same frozen tilt.
+function setCal(c) {
+  if (hold && held) { held = { r: held.r + (cal.ok ? cal.r : 0) - (c.ok ? c.r : 0), p: held.p + (cal.ok ? cal.p : 0) - (c.ok ? c.p : 0) }; }
+  cal = c;
+}
 function startCal() {
   if (rawHead === null) { setHint('hintCalNoYaw', true); return; }
-  calRun = { pts: [], th: 0, lo: 0, hi: 0, last: rawHead, shown: 0 };
+  calRun = { pts: [], th: 0, lo: 0, hi: 0, last: rawHead, shown: 0, g: Math.hypot(grav[0], grav[1], grav[2]) };
   setHint('hintCalTurn', false, { deg: 0 }); renderStatic();
 }
 function finishCal() {
@@ -345,7 +356,7 @@ function finishCal() {
   if (span < MIN_SPAN) { setHint('hintCalShort', true, { deg: Math.round(span) }); renderStatic(); return; }
   var a = fitCircle(run.pts, 1), b = fitCircle(run.pts, -1), f = !a ? b : !b ? a : (a.rms <= b.rms ? a : b);
   if (!f || f.rms > MAX_RMS) { setHint('hintCalNoisy', true, { rms: f ? f.rms.toFixed(2) : '?' }); renderStatic(); return; }
-  cal = { r: f.r, p: f.p, ok: true }; held = null;
+  setCal({ r: f.r, p: f.p, ok: true });
   try { localStorage.setItem('level-cal-v2', JSON.stringify({ r: cal.r, p: cal.p })); } catch (e) {}
   setHint('hintCalDone', false, { r: sgn(f.r, 2), p: sgn(f.p, 2), tilt: f.tilt.toFixed(2) });
   renderStatic(); render();
@@ -356,7 +367,7 @@ $('cal').addEventListener('click', function () {
 });
 // Back to the default: no offset removed.
 $('calReset').addEventListener('click', function () {
-  cal = { r: 0, p: 0, ok: false }; held = null;
+  setCal({ r: 0, p: 0, ok: false });
   try { localStorage.removeItem('level-cal-v2'); } catch (e) {}
   setHint('hintCalReset'); renderStatic(); render();
 });
