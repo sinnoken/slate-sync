@@ -31,7 +31,7 @@ var I18N = {
     yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；按「Yaw 歸零」設為 0。', total: '總傾斜',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
     cal1: '校正 ①', cal2: '校正 ②', calOn: '已校正', calOff: '未校正', yawZero: 'Yaw 歸零', hold: '凍結', unhold: '解除凍結',
-    hintStart: '按「開始」並允許動作感測器。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
+    hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
     hintRun: '讀取中。第一次使用建議先校正：放在一個面上按「校正 ①」。',
     hintNoData: '收不到感測器資料：請用 https 網址，並在 Safari／Chrome 直接開啟，不要在其他 App 內開。',
     hintDenied: '感測器權限被拒：請到瀏覽器的網站設定允許「動作與方向」，再重新整理。',
@@ -52,7 +52,7 @@ var I18N = {
     yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap “Zero yaw” to set 0.', total: 'Total tilt',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
     cal1: 'Calibrate ①', cal2: 'Calibrate ②', calOn: 'Calibrated', calOff: 'Not calibrated', yawZero: 'Zero yaw', hold: 'Hold', unhold: 'Release',
-    hintStart: 'Tap “Start” and allow motion sensors. Hold the phone like a camera, upright or sideways, screen facing you.',
+    hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
     hintRun: 'Reading. On first use, calibrate: set the phone on a surface and tap “Calibrate ①”.',
     hintNoData: 'No sensor data: open the page from an https address, directly in Safari or Chrome, not inside another app.',
     hintDenied: 'Sensor access was denied: allow “Motion & Orientation” in the browser’s site settings, then reload.',
@@ -73,7 +73,7 @@ var I18N = {
     yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。「ヨーを 0 に」で 0 にします。', total: '合計の傾き',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
     cal1: '校正 ①', cal2: '校正 ②', calOn: '校正済み', calOff: '未校正', yawZero: 'ヨーを 0 に', hold: '固定', unhold: '固定解除',
-    hintStart: '「開始」を押してモーションセンサーを許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
+    hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
     hintRun: '読み取り中。初回は校正をおすすめします：平らな面に置いて「校正 ①」を押します。',
     hintNoData: 'センサーのデータが届きません：https のアドレスで、Safari／Chrome から直接開いてください（他のアプリ内では不可）。',
     hintDenied: 'センサーへのアクセスが拒否されました：ブラウザのサイト設定で「モーションと画面の向き」を許可し、再読み込みしてください。',
@@ -94,7 +94,7 @@ var I18N = {
     yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. "요 0으로"를 누르면 0이 됩니다.', total: '전체 기울기',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
     cal1: '보정 ①', cal2: '보정 ②', calOn: '보정됨', calOff: '보정 안 됨', yawZero: '요 0으로', hold: '고정', unhold: '고정 해제',
-    hintStart: '"시작"을 누르고 동작 센서를 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
+    hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
     hintRun: '읽는 중. 처음에는 보정을 권장합니다: 평평한 면에 놓고 "보정 ①"을 누르세요.',
     hintNoData: '센서 데이터가 없습니다: https 주소로, 다른 앱 안이 아닌 Safari／Chrome에서 직접 여세요.',
     hintDenied: '센서 접근이 거부되었습니다: 브라우저의 사이트 설정에서 "동작 및 방향"을 허용한 뒤 새로고침하세요.',
@@ -235,26 +235,31 @@ function keepAwake() {
   navigator.wakeLock.request('screen').catch(function () { setHint('hintWakeFail', true); });
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && running) keepAwake(); });
-function start() {
-  var asks = [window.DeviceMotionEvent, window.DeviceOrientationEvent].filter(function (E) { return E && typeof E.requestPermission === 'function'; })
-    .map(function (E) { return E.requestPermission(); });
-  return Promise.all(asks).then(function (res) {
-    // Only an explicit 'denied' stops here; some browsers answer 'prompt' and still deliver events after the user's tap.
-    if (res.some(function (s) { return s === 'denied'; })) { setHint('hintDenied', true); return false; }
-    if (!('DeviceMotionEvent' in window)) { setHint('hintNoSensor', true); return false; }
-    if (!running) {
-      window.addEventListener('devicemotion', onMotion);
-      window.addEventListener('deviceorientation', onOrientation);
-      running = true;
-      setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
-    }
+// iOS asks for "Motion & Orientation" only from requestPermission() called inside a tap, and shows one prompt for both
+// event types. Ask for motion first, inside the tap; the orientation request then resolves from the same grant.
+// Calling both at once can make the second one reject on iOS, which used to end in a "denied" hint with no prompt shown.
+// quiet: a call made without a tap (on load); it starts the sensors only where no prompt is needed or access was
+// already granted, and changes no hint otherwise.
+function ask(E) { return E && typeof E.requestPermission === 'function' ? E.requestPermission() : Promise.resolve('granted'); }
+function start(quiet) {
+  if (running) { keepAwake(); return Promise.resolve(true); }
+  if (!('DeviceMotionEvent' in window)) { if (!quiet) setHint('hintNoSensor', true); return Promise.resolve(false); }
+  return ask(window.DeviceMotionEvent).then(function (motion) {
+    if (motion === 'denied') { if (!quiet) setHint('hintDenied', true); return false; }
+    ask(window.DeviceOrientationEvent).catch(function () {});   // only yaw needs it
+    window.addEventListener('devicemotion', onMotion);
+    window.addEventListener('deviceorientation', onOrientation);
+    running = true;
+    setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
     keepAwake();
     $('start').hidden = true;
     setHint('hintRun');
     return true;
-  }, function () { setHint('hintDenied', true); return false; });
+  }, function () { if (!quiet) setHint('hintDenied', true); return false; });
 }
-$('start').addEventListener('click', start);
+$('start').addEventListener('click', function () { start(false); });
+// A tap anywhere on the readings starts too, so the prompt appears whatever the user tries first.
+$('stage').addEventListener('click', function () { if (!running) start(false); });
 
 function average(ms) {
   return new Promise(function (res) {
@@ -280,7 +285,7 @@ $('cal').addEventListener('pointerdown', function () {
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('cal').addEventListener(ev, function () { clearTimeout(pressTimer); }); });
 $('cal').addEventListener('click', function () {
   if (longPressed) return;
-  (grav ? Promise.resolve(true) : start()).then(function (ok) {
+  (grav ? Promise.resolve(true) : start(false)).then(function (ok) {
     if (!ok || !grav) return;
     setHint('hintMeasure');
     $('cal').disabled = true;
@@ -307,7 +312,7 @@ function setView(v) {
   Array.prototype.forEach.call($('viewSeg').children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v); });
   $('nums').hidden = v !== 'nums'; $('cam').hidden = v !== 'cam';
   if (v === 'cam') {
-    start().then(function (ok) {
+    start(false).then(function (ok) {
       if (!ok) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setHint('hintCamFail', true); return; }
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
@@ -325,6 +330,7 @@ window.addEventListener('resize', function () { render(); });
 
 applyI18n();
 setHint('hintStart');
+start(true);   // Android and desktop need no prompt; on iOS this works only if access was already granted
 // Installable app: offline cache (only where a service worker can run: https or localhost).
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
