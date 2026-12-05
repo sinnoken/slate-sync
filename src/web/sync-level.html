@@ -121,20 +121,20 @@
   <main id="stage">
     <section class="nums" id="nums">
       <div class="read tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><g id="gRoll"><line x1="-36" y1="0" x2="36" y2="0" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle r="6" fill="currentColor"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipRoll"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipRoll)"><g id="gRoll"><rect x="-80" y="0" width="160" height="120" fill="#24272d"/><line x1="-80" y1="0" x2="-22" y2="0" stroke="currentColor" stroke-width="6"/><line x1="22" y1="0" x2="80" y2="0" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
         <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
       </div>
       <div class="read tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="dialClip"><circle r="45"/></clipPath></defs><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><g clip-path="url(#dialClip)"><g id="gPitch"><rect x="-50" y="0" width="100" height="100" fill="#000"/><line x1="-50" y1="0" x2="50" y2="0" stroke="currentColor" stroke-width="6"/></g></g><path d="M-26 0 h14 l5 6 M26 0 h-14 l-5 6" fill="none" stroke="#4a4f57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle r="3" fill="#4a4f57"/></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipPitch"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipPitch)"><g id="gPitch"><rect x="-80" y="0" width="160" height="120" fill="#24272d"/><line x1="-80" y1="0" x2="-22" y2="0" stroke="currentColor" stroke-width="6"/><line x1="22" y1="0" x2="80" y2="0" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
         <div><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">鏡頭朝上為 +</div></div>
       </div>
       <div class="read tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><line x1="0" y1="0" x2="0" y2="-26" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M0 -40 L9 -24 L-9 -24 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle r="6" fill="currentColor"/></g></svg>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="clipYaw"><circle r="46"/></clipPath></defs><circle r="46" fill="#000"/><g clip-path="url(#clipYaw)"><g id="gYaw"><line x1="0" y1="-60" x2="0" y2="-22" stroke="currentColor" stroke-width="6"/></g></g><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
         <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
       </div>
       <div class="read tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
-        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="46" fill="#15171b" stroke-width="2"/><circle id="ring2" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="ring05" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="ring01" fill="none" stroke="#4a4f57" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><line x1="0" y1="-46" x2="0" y2="46" stroke="#4a4f57" stroke-width="2" stroke-dasharray="4 4"/><circle id="gBub" r="8" fill="currentColor"/></svg>
-        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡偏向較高的一側；內圈 0.1°</div></div>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#000"/><circle id="ringOut" fill="#24272d"/><circle id="ringIn" fill="#000"/><circle id="ring01" fill="none" stroke="#4a4f57" stroke-width="2"/><circle id="gBub" r="8" fill="currentColor"/><circle class="rim" r="46" fill="none" stroke-width="2"/></svg>
+        <div><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div><div class="d" data-i18n="totalD">泡泡往高的一側跑；黑區 1°</div></div>
       </div>
     </section>
     <div class="cam" id="cam" hidden>
