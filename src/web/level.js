@@ -27,10 +27,10 @@ function pickLang() {
 var I18N = {
   'zh-Hant': {
     appTitle: '水平儀', homeAria: '首頁',
-    roll: 'Roll（左右）', rollD: '右邊高為 +', pitch: 'Pitch（前後）', pitchD: '螢幕往後仰為 +',
-    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；按「Yaw 歸零」設為 0。', total: '總傾斜',
+    roll: 'Roll（左右）', rollD: '右邊高為 +；點一下凍結', pitch: 'Pitch（前後）', pitchD: '螢幕往後仰為 +；點一下凍結',
+    yaw: 'Yaw（轉向）', yawD: '相對值，順時針為 +；點一下歸零', total: '總傾斜',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
-    cal1: '校正 ①', cal2: '校正 ②', calOn: '已校正', calOff: '未校正', yawZero: 'Yaw 歸零', hold: '凍結', unhold: '解除凍結',
+    cal1: '校正 ①', cal2: '校正 ②', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
     hintRun: '讀取中。第一次使用建議先校正：放在一個面上按「校正 ①」。',
     hintNoData: '收不到感測器資料：請用 https 網址，並在 Safari／Chrome 直接開啟，不要在其他 App 內開。',
@@ -43,15 +43,15 @@ var I18N = {
     hintShake: '手機在晃動，請放穩。',
     hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
     hintCamFail: '開不了相機：需要 https 網址並允許相機權限。',
-    hintYawZero: 'Yaw 已歸零。Yaw 會隨時間慢慢漂移，用前再歸零一次。',
+    hintHold: '已凍結 Roll 與 Pitch，再點一次解除。', hintYawZero: 'Yaw 已歸零。Yaw 會隨時間慢慢漂移，用前再歸零一次。',
     hintWakeFail: '提醒：無法自動保持螢幕常亮，請在手機設定中暫時關閉自動鎖定。'
   },
   en: {
     appTitle: 'Level', homeAria: 'Home',
-    roll: 'Roll (side to side)', rollD: '+ when the right side is higher', pitch: 'Pitch (front to back)', pitchD: '+ when the screen leans back',
-    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap “Zero yaw” to set 0.', total: 'Total tilt',
+    roll: 'Roll (side to side)', rollD: '+ when the right side is higher. Tap to hold', pitch: 'Pitch (front to back)', pitchD: '+ when the screen leans back. Tap to hold',
+    yaw: 'Yaw (turn)', yawD: 'Relative, + clockwise. Tap to zero', total: 'Total tilt',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
-    cal1: 'Calibrate ①', cal2: 'Calibrate ②', calOn: 'Calibrated', calOff: 'Not calibrated', yawZero: 'Zero yaw', hold: 'Hold', unhold: 'Release',
+    cal1: 'Calibrate ①', cal2: 'Calibrate ②', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
     hintRun: 'Reading. On first use, calibrate: set the phone on a surface and tap “Calibrate ①”.',
     hintNoData: 'No sensor data: open the page from an https address, directly in Safari or Chrome, not inside another app.',
@@ -64,15 +64,15 @@ var I18N = {
     hintShake: 'The phone is moving; hold it still.',
     hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
     hintCamFail: 'Cannot open the camera: it needs an https address and camera permission.',
-    hintYawZero: 'Yaw set to 0. Yaw drifts slowly; zero it again before use.',
+    hintHold: 'Roll and pitch are held; tap again to release.', hintYawZero: 'Yaw set to 0. Yaw drifts slowly; zero it again before use.',
     hintWakeFail: 'Note: the screen cannot be kept on automatically; turn off auto-lock in the phone’s settings for now.'
   },
   ja: {
     appTitle: '水準器', homeAria: 'ホーム',
-    roll: 'ロール（左右）', rollD: '右が高いと +', pitch: 'ピッチ（前後）', pitchD: '画面が後ろに傾くと +',
-    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。「ヨーを 0 に」で 0 にします。', total: '合計の傾き',
+    roll: 'ロール（左右）', rollD: '右が高いと +。タップで固定', pitch: 'ピッチ（前後）', pitchD: '画面が後ろに傾くと +。タップで固定',
+    yaw: 'ヨー（向き）', yawD: '相対値、時計回りが +。タップで 0 に', total: '合計の傾き',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
-    cal1: '校正 ①', cal2: '校正 ②', calOn: '校正済み', calOff: '未校正', yawZero: 'ヨーを 0 に', hold: '固定', unhold: '固定解除',
+    cal1: '校正 ①', cal2: '校正 ②', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
     hintRun: '読み取り中。初回は校正をおすすめします：平らな面に置いて「校正 ①」を押します。',
     hintNoData: 'センサーのデータが届きません：https のアドレスで、Safari／Chrome から直接開いてください（他のアプリ内では不可）。',
@@ -85,15 +85,15 @@ var I18N = {
     hintShake: 'スマートフォンが動いています。静止させてください。',
     hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
     hintCamFail: 'カメラを開けません：https のアドレスとカメラの許可が必要です。',
-    hintYawZero: 'ヨーを 0 にしました。ヨーは少しずつずれるので、使う前に再度 0 にしてください。',
+    hintHold: 'ロールとピッチを固定しました。もう一度タップで解除します。', hintYawZero: 'ヨーを 0 にしました。ヨーは少しずつずれるので、使う前に再度 0 にしてください。',
     hintWakeFail: '注意：画面を自動で点灯したままにできません。端末の設定で自動ロックを一時的にオフにしてください。'
   },
   ko: {
     appTitle: '수평계', homeAria: '홈',
-    roll: '롤(좌우)', rollD: '오른쪽이 높으면 +', pitch: '피치(앞뒤)', pitchD: '화면이 뒤로 기울면 +',
-    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. "요 0으로"를 누르면 0이 됩니다.', total: '전체 기울기',
+    roll: '롤(좌우)', rollD: '오른쪽이 높으면 +. 누르면 고정', pitch: '피치(앞뒤)', pitchD: '화면이 뒤로 기울면 +. 누르면 고정',
+    yaw: '요(방향)', yawD: '상대값, 시계 방향이 +. 누르면 0', total: '전체 기울기',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
-    cal1: '보정 ①', cal2: '보정 ②', calOn: '보정됨', calOff: '보정 안 됨', yawZero: '요 0으로', hold: '고정', unhold: '고정 해제',
+    cal1: '보정 ①', cal2: '보정 ②', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
     hintRun: '읽는 중. 처음에는 보정을 권장합니다: 평평한 면에 놓고 "보정 ①"을 누르세요.',
     hintNoData: '센서 데이터가 없습니다: https 주소로, 다른 앱 안이 아닌 Safari／Chrome에서 직접 여세요.',
@@ -106,7 +106,7 @@ var I18N = {
     hintShake: '휴대폰이 움직이고 있습니다. 고정해 주세요.',
     hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
     hintCamFail: '카메라를 열 수 없습니다: https 주소와 카메라 권한이 필요합니다.',
-    hintYawZero: '요를 0으로 했습니다. 요는 조금씩 흐르므로 사용 전에 다시 0으로 하세요.',
+    hintHold: '롤과 피치를 고정했습니다. 다시 누르면 해제됩니다.', hintYawZero: '요를 0으로 했습니다. 요는 조금씩 흐르므로 사용 전에 다시 0으로 하세요.',
     hintWakeFail: '참고: 화면을 자동으로 켜 둘 수 없습니다. 휴대폰 설정에서 자동 잠금을 잠시 끄세요.'
   }
 };
@@ -137,7 +137,7 @@ var grav = null;          // smoothed "up" vector in screen coordinates (x right
 var sign = 0;             // +1 or -1: platforms disagree on the sign of accelerationIncludingGravity
 var hs = null, hc = null; // smoothed sin/cos of the heading
 var cal = { r: 0, p: 0, ok: false }, cal1 = null, yaw0 = 0;
-var hold = false, view = 'nums', stream = null, running = false, hintKey = 'hintStart';
+var held = null, hold = false, view = 'nums', stream = null, running = false, hintKey = 'hintStart';
 try { var sv = JSON.parse(localStorage.getItem('level-cal') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
 function setHint(key, warn) { hintKey = key; $('hint').textContent = key ? t(key) : ''; $('hint').classList.toggle('warn', !!warn); }
@@ -156,7 +156,7 @@ function onMotion(e) {
   if (!sign) { if (Math.abs(v[1]) > 6) sign = v[1] > 0 ? 1 : -1; else return; }
   v = v.map(function (x) { return x * sign; });
   grav = grav ? grav.map(function (x, i) { return x + SMOOTH * (v[i] - x); }) : v;
-  if (!hold) render();
+  render();
 }
 function onOrientation(e) {
   if (e.alpha === null || e.alpha === undefined) return;
@@ -181,7 +181,9 @@ var sgn = function (v, d) { return (v >= 0 ? '+' : '') + v.toFixed(d); };
 function setVal(el, text) { el.firstChild.nodeValue = text; }
 function render() {
   var m = angles(); if (!m) return;
-  var r = m.r - (cal.ok ? cal.r : 0), p = m.p - (cal.ok ? cal.p : 0), tot = Math.hypot(r, p), h = heading();
+  // Hold freezes roll and pitch only; yaw keeps updating.
+  if (!hold || !held) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };
+  var r = held.r, p = held.p, tot = Math.hypot(r, p), h = heading();
   var y = h === null ? null : ((h - yaw0 + 540) % 360) - 180;
   setVal($('vRoll'), sgn(r, 2)); setVal($('vPitch'), sgn(p, 2)); setVal($('vYaw'), y === null ? '---.-' : sgn(y, 1));
   $('vRoll').classList.toggle('ok', Math.abs(r) < OK_DEG); $('vPitch').classList.toggle('ok', Math.abs(p) < OK_DEG);
@@ -218,7 +220,8 @@ function drawOverlay(r, p, tot) {
 function renderStatic() {
   $('calState').textContent = t(cal.ok ? 'calOn' : 'calOff'); $('calState').classList.toggle('on', cal.ok);
   $('cal').textContent = t(cal1 ? 'cal2' : 'cal1');
-  $('hold').textContent = t(hold ? 'unhold' : 'hold');
+  $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold);
+  $('cR').classList.toggle('held', hold); $('cP').classList.toggle('held', hold);
   if (hintKey) $('hint').textContent = t(hintKey);
   var ticks = '';
   for (var k = 0; k < 24; k++) {
@@ -302,10 +305,19 @@ $('cal').addEventListener('click', function () {
     });
   });
 });
-$('yaw0').addEventListener('click', function () { var h = heading(); if (h === null) { setHint(running ? 'hintNoData' : 'hintStart', true); return; } yaw0 = h; setHint('hintYawZero'); render(); });
-$('hold').addEventListener('click', function () {
-  hold = !hold; $('hold').setAttribute('aria-pressed', hold); renderStatic(); if (!hold) render();
-});
+function zeroYaw() { var h = heading(); if (h === null) { setHint(running ? 'hintNoData' : 'hintStart', true); return; } yaw0 = h; setHint('hintYawZero'); render(); }
+function toggleHold() {
+  hold = !hold; held = null;
+  var m = angles(); if (hold && m) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };   // freeze what is on screen now
+  renderStatic(); setHint(hold ? 'hintHold' : (view === 'cam' ? 'hintCam' : 'hintRun')); if (!hold) render(); }
+// The readings are the controls: Roll or Pitch toggles hold, Yaw zeroes it (number view and camera bar alike).
+// Before the sensors run, a tap on the stage starts them instead (see start()).
+function tapTarget(el, fn) {
+  el.addEventListener('click', function (e) { if (!running) return; e.stopPropagation(); fn(); });
+  el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (running) fn(); else start(false); } });
+}
+['rRoll', 'rPitch', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
+['rYaw', 'cY'].forEach(function (id) { tapTarget($(id), zeroYaw); });
 
 function setView(v) {
   view = v;

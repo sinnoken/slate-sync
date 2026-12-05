@@ -2,6 +2,10 @@
 
 ## 未發布
 
+### 水平儀操作
+- 拿掉「Yaw 歸零」和「凍結」兩顆按鈕：點 Yaw 區塊歸零，點 Roll 或 Pitch 區塊切換凍結（相機模式點上方的 R／P／Y 也一樣）。
+- 凍結只凍結 Roll 與 Pitch，Yaw 照常更新；凍結時標題列顯示「凍結中」，數值加黃色底線。
+
 ### 水平儀單獨安裝
 - 水平儀有自己的 manifest（level.webmanifest）與圖示，從水平儀頁加入主畫面會裝成獨立的「Level」App，直接開到水平儀；原本會裝成場記板。
 - 場記板 manifest 補上 id，兩個 App 可以並存。首頁安裝說明多一行。service worker 版本 slate-v6。

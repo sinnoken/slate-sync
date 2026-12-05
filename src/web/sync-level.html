@@ -38,6 +38,16 @@
   .home:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
   .badge { color: var(--dim); font-size: 17px; white-space: nowrap; }
   .badge.on { color: var(--ok); }
+  .badge.held { color: var(--ground); background: var(--mark); border-radius: 999px; padding: 2px 10px; font-weight: 700; }
+  .badge[hidden] { display: none; }
+  /* Tapping Roll or Pitch toggles hold; tapping Yaw zeroes it. */
+  .tap { cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+  .read.tap { margin: -6px; padding: 6px; }
+  .tap:active { background: var(--panel); }
+  .tap:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  .nums.held #rRoll .v, .nums.held #rPitch .v { text-decoration: underline 3px var(--mark); text-underline-offset: 8px; }
+  .cam .bar .tap { cursor: pointer; padding: 10px 8px; }
+  .cam .bar .held { color: var(--mark); }
 
   main { min-height: 0; position: relative; display: grid; place-items: center; container-type: size; }
   .nums { display: grid; gap: min(3cqh, 18px); width: min(100%, 560px); padding: 0 16px; }
@@ -75,8 +85,8 @@
   .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
   .seg button { border: none; border-radius: 0; min-width: 72px; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
-  .go { border-color: var(--mark); color: var(--mark); font-weight: 700; margin-left: auto; }
-  .grow { flex: 1; }
+  .go { border-color: var(--mark); color: var(--mark); font-weight: 700; }
+  #cal { margin-left: auto; }
   .hint { margin: 0; color: var(--dim); font-size: 17px; line-height: 1.35; min-height: 1.35em; }
   .hint.warn { color: var(--mark); }
   @media (max-height: 500px) {
@@ -94,19 +104,20 @@
   <header>
     <a class="home" href="./" aria-label="首頁" data-i18n-attr="aria-label:homeAria">‹</a>
     <h1 data-i18n="appTitle">水平儀</h1>
+    <span class="badge held" id="holdState" hidden data-i18n="held">凍結中</span>
     <span class="badge" id="calState" data-i18n="calOff">未校正</span>
   </header>
   <main id="stage">
     <section class="nums" id="nums">
-      <div class="read" id="rRoll">
+      <div class="read tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
         <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><line x1="-46" y1="0" x2="46" y2="0" stroke="#2a2d33" stroke-dasharray="3 3"/><g id="gRoll"><line x1="-40" y1="0" x2="40" y2="0" stroke="#4fc3ff" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#4fc3ff"/></g></svg>
         <div><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div><div class="d" data-i18n="rollD">右邊高為 +</div></div>
       </div>
-      <div class="read" id="rPitch">
+      <div class="read tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
         <svg viewBox="-50 -50 100 100" aria-hidden="true"><line x1="0" y1="-46" x2="0" y2="46" stroke="#2a2d33" stroke-dasharray="3 3"/><line x1="-40" y1="44" x2="40" y2="44" stroke="#2a2d33" stroke-width="2"/><g id="gPitch"><rect x="-6" y="-38" width="12" height="76" rx="4" fill="none" stroke="#ffffff" stroke-width="4"/></g></svg>
         <div><div class="k" data-i18n="pitch">Pitch（前後）</div><div class="v" id="vPitch">--.--<small>°</small></div><div class="d" data-i18n="pitchD">螢幕往後仰為 +</div></div>
       </div>
-      <div class="read" id="rYaw">
+      <div class="read tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria">
         <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#2a2d33" stroke-width="2"/><g id="gTicks"></g><g id="gYaw"><path d="M0 -40 L7 -18 L0 -24 L-7 -18 Z" fill="#ffd400"/><circle r="4" fill="#ffd400"/></g></svg>
         <div><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div><div class="d" data-i18n="yawD">相對值，順時針為 +；按「Yaw 歸零」設為 0。</div></div>
       </div>
@@ -115,7 +126,7 @@
     <div class="cam" id="cam" hidden>
       <video id="vid" playsinline muted autoplay></video>
       <svg id="ov" aria-hidden="true"></svg>
-      <div class="bar"><span id="cR">R --</span><span id="cP">P --</span><span id="cY">Y --</span></div>
+      <div class="bar"><span class="tap" id="cR">R --</span><span class="tap" id="cP">P --</span><span class="tap" id="cY">Y --</span></div>
     </div>
   </main>
   <footer>
@@ -124,12 +135,8 @@
         <button data-v="nums" aria-pressed="true" data-i18n="viewNums">數值</button>
         <button data-v="cam" aria-pressed="false" data-i18n="viewCam">相機</button>
       </div>
+      <button id="cal" data-i18n="cal1">校正 ①</button>
       <button class="go" id="start" data-i18n="start">開始</button>
-    </div>
-    <div class="row">
-      <button id="cal" class="grow" data-i18n="cal1">校正 ①</button>
-      <button id="yaw0" class="grow" data-i18n="yawZero">Yaw 歸零</button>
-      <button id="hold" class="grow" aria-pressed="false" data-i18n="hold">凍結</button>
     </div>
     <p class="hint" id="hint" aria-live="polite"></p>
   </footer>
