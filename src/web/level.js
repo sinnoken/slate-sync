@@ -174,10 +174,13 @@ try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (s
 // Mode descriptions, as opposed to feedback (calibration progress and result, hold, yaw zero, errors): only these give
 // way to the readings when the phone is held sideways.
 var INFO_HINTS = ['hintStart', 'hintRun', 'hintRunCal', 'hintCam'];
+// Feedback that must be read in full even sideways, like warnings: the calibration result carries the offsets.
+var FULL_HINTS = ['hintCalDone'];
 function setHint(key, warn, vars) {
   hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : '';
   $('hint').classList.toggle('warn', !!warn);
   $('hint').classList.toggle('info', INFO_HINTS.indexOf(key) >= 0);
+  $('hint').classList.toggle('full', FULL_HINTS.indexOf(key) >= 0);
 }
 function screenAngle() {
   var o = screen.orientation;
