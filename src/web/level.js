@@ -225,6 +225,7 @@ function render() {
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
   var shaking = m.n < 8 || m.n > 11.6;
+  if (hintKey === 'hintNoData') setHint(modeHint());   // readings arrived after all (e.g. the phone was lying flat at first)
   if (shaking && !calRun) {
     if (hintKey !== 'hintShake') preShake = { key: hintKey, warn: $('hint').classList.contains('warn'), vars: hintVars };
     setHint('hintShake', true);
