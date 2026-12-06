@@ -4,6 +4,8 @@
 // 角度定義（以螢幕目前的方向為準，直拿、橫拿都一樣）：
 //   Roll：螢幕平面內的傾斜，右邊高為 +。Pitch：鏡頭（手機背面）的仰角，朝上為 +。Yaw：手機背面（鏡頭）的水平朝向，順時針為 +，只有相對值。
 // 手機直立時方向感測器的 beta／gamma 會遇到萬向鎖，所以 Roll／Pitch 直接由重力向量計算；Yaw 由完整旋轉矩陣算鏡頭方向。
+// 不碰 DOM 的計算在 level-math.js。
+import { corrected, fitCircle, headingDeg, headingOf, heldAfterCal, pitchOf, rollOf, toScreen, totalTilt, yawOf } from './level-math.js';
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
 var SMOOTH = 0.12;        // exponential smoothing factor per sensor event
@@ -160,9 +162,7 @@ function screenAngle() {
 function onMotion(e) {
   var a = e.accelerationIncludingGravity;
   if (!a || a.x === null || a.x === undefined) return;
-  var ang = screenAngle();
-  // device axes -> screen axes, so "up on the screen" is +y whichever way the phone is held
-  var v = [a.x * Math.cos(ang) - a.y * Math.sin(ang), a.x * Math.sin(ang) + a.y * Math.cos(ang), a.z];
+  var v = toScreen(a.x, a.y, a.z, screenAngle());
   if (!sign) { if (Math.abs(v[1]) > 6) sign = v[1] > 0 ? 1 : -1; else return; }
   v = v.map(function (x) { return x * sign; });
   if (calRun) calSample(v);
@@ -174,21 +174,13 @@ var frame = 0;
 function scheduleRender() { if (!frame) frame = requestAnimationFrame(function () { frame = 0; render(); }); }
 function onOrientation(e) {
   if (e.alpha === null || e.alpha === undefined) return;
-  var a = e.alpha / D, b = e.beta / D, c = e.gamma / D;
-  // Direction out of the phone's back in east/north, from the full Z-X'-Y'' rotation (composing it has no gimbal lock).
-  var X = Math.cos(a) * -Math.sin(c) - Math.sin(a) * Math.sin(b) * Math.cos(c);
-  var Y = Math.sin(a) * -Math.sin(c) + Math.cos(a) * Math.sin(b) * Math.cos(c);
-  if (Math.hypot(X, Y) < 0.2) return;   // lying flat: the back points down and has no heading
-  var h = Math.atan2(X, Y);
+  var h = headingOf(e.alpha, e.beta, e.gamma);
+  if (h === null) return;   // lying flat: the back points down and has no heading
   rawHead = h;
   hs = hs === null ? Math.sin(h) : hs + SMOOTH * (Math.sin(h) - hs);
   hc = hc === null ? Math.cos(h) : hc + SMOOTH * (Math.cos(h) - hc);
 }
-function heading() { return hs === null ? null : ((Math.atan2(hs, hc) * D) % 360 + 360) % 360; }
-// Roll: tilt within the screen plane, + when the right side is higher. Pitch: elevation of the rear camera's axis above the
-// horizon, + when the lens points up (the screen then faces slightly down, so the up vector's z, out of the screen, is < 0).
-function rollOf(v) { return Math.atan2(v[0], v[1]) * D; }
-function pitchOf(v) { return -Math.atan2(v[2], Math.hypot(v[0], v[1])) * D; }
+function heading() { return headingDeg(hs, hc); }
 function angles() {
   if (!grav) return null;
   var x = grav[0], y = grav[1], z = grav[2], n = Math.hypot(x, y, z);
@@ -215,9 +207,8 @@ function render() {
   var m = angles(); if (!m) return;
   $('dial').classList.remove('idle');
   // Hold freezes roll and pitch only; yaw keeps updating.
-  if (!hold || !held) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };
-  var r = held.r, p = held.p, tot = Math.hypot(r, p), h = heading();
-  var y = h === null ? null : ((h - yaw0 + 540) % 360) - 180;
+  if (!hold || !held) held = corrected(m, cal);
+  var r = held.r, p = held.p, tot = totalTilt(r, p), y = yawOf(heading(), yaw0);
   setVal($('vRoll'), sgn(r, 2)); setVal($('vPitch'), sgn(p, 2)); setVal($('vYaw'), y === null ? '---.-' : sgn(y, 1));
   setVal($('vTot'), tot.toFixed(2));
   atZero('rRoll', Math.abs(r)); atZero('rPitch', Math.abs(p)); atZero('rYaw', y === null ? Infinity : Math.abs(y)); atZero('rTot', tot);
@@ -318,32 +309,9 @@ function calSample(v) {
   if (span >= FULL_SPAN) { finishCal(); return; }
   if (now - calRun.shown > 200) { calRun.shown = now; setHint('hintCalTurn', false, { deg: Math.round(span) }); }
 }
-function solve4(A, y) {   // Gaussian elimination with partial pivoting
-  var M = A.map(function (row, i) { return row.concat([y[i]]); }), n = 4, i, j, k;
-  for (i = 0; i < n; i++) {
-    var piv = i; for (k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[piv][i])) piv = k;
-    var tmp = M[i]; M[i] = M[piv]; M[piv] = tmp;
-    if (Math.abs(M[i][i]) < 1e-9) return null;
-    for (k = i + 1; k < n; k++) { var f = M[k][i] / M[i][i]; for (j = i; j <= n; j++) M[k][j] -= f * M[i][j]; }
-  }
-  var x = [0, 0, 0, 0];
-  for (i = n - 1; i >= 0; i--) { var s = M[i][n]; for (j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; }
-  return x;
-}
-function fitCircle(pts, hand) {
-  var A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], y = [0, 0, 0, 0], rows = [];
-  pts.forEach(function (q) {
-    var c = Math.cos(q[0]), s = Math.sin(q[0]) * hand;
-    rows.push([[1, 0, c, -s], q[1]], [[0, 1, s, c], q[2]]);   // r = o_r + a·cos − b·sin ;  p = o_p + a·sin + b·cos
-  });
-  rows.forEach(function (rw) { for (var i = 0; i < 4; i++) { y[i] += rw[0][i] * rw[1]; for (var j = 0; j < 4; j++) A[i][j] += rw[0][i] * rw[0][j]; } });
-  var x = solve4(A, y); if (!x) return null;
-  var ss = 0; rows.forEach(function (rw) { var e = rw[1]; for (var i = 0; i < 4; i++) e -= rw[0][i] * x[i]; ss += e * e; });
-  return { r: x[0], p: x[1], tilt: Math.hypot(x[2], x[3]), rms: Math.sqrt(ss / rows.length) };
-}
 // Switch offsets; a held reading moves by the change in offset, so it still shows the same frozen tilt.
 function setCal(c) {
-  if (hold && held) { held = { r: held.r + (cal.ok ? cal.r : 0) - (c.ok ? c.r : 0), p: held.p + (cal.ok ? cal.p : 0) - (c.ok ? c.p : 0) }; }
+  if (hold && held) held = heldAfterCal(held, cal, c);
   cal = c;
 }
 function startCal() {
@@ -374,7 +342,7 @@ $('calReset').addEventListener('click', function () {
 function zeroYaw() { var h = heading(); if (h === null) { setHint(running ? 'hintNoData' : 'hintStart', true); return; } yaw0 = h; setHint('hintYawZero'); render(); }
 function toggleHold() {
   hold = !hold; held = null;
-  var m = angles(); if (hold && m) held = { r: m.r - (cal.ok ? cal.r : 0), p: m.p - (cal.ok ? cal.p : 0) };   // freeze what is on screen now
+  var m = angles(); if (hold && m) held = corrected(m, cal);   // freeze what is on screen now
   renderStatic(); setHint(hold ? 'hintHold' : (view === 'cam' ? 'hintCam' : 'hintRun')); if (!hold) render(); }
 // The readings are the controls: Roll, Pitch or the total tilt toggles hold, Yaw zeroes it (number view and camera bar alike).
 // Before the sensors run, a tap on the stage starts them instead (see start()).
