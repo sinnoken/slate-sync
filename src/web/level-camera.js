@@ -25,3 +25,11 @@ export function cameraController(getUserMedia, show) {
     active: function () { return !!stream; }
   };
 }
+
+// 串流開了幾秒後判斷畫面：'none'（沒有影格或沒在播放）、'dark'（全黑，例如選到深度鏡頭或鏡頭被遮住）或 'ok'。
+// frames：這段時間收到的影格數，瀏覽器不支援計數時為 null；luma：縮小取樣的平均亮度（0–255），量不到時為 null。
+export function pictureState(p) {
+  if (!p.width || p.paused || p.frames === 0) return 'none';
+  if (p.luma !== null && p.luma < 4) return 'dark';
+  return 'ok';
+}

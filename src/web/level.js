@@ -6,7 +6,7 @@
 // 手機直立時方向感測器的 beta／gamma 會遇到萬向鎖，所以 Roll／Pitch 直接由重力向量計算；Yaw 由完整旋轉矩陣算鏡頭方向。
 // 不碰 DOM 的計算在 level-math.js。
 import { corrected, fitCircle, headingDeg, headingOf, heldAfterCal, pitchOf, rollOf, toScreen, totalTilt, yawOf } from './level-math.js';
-import { cameraController } from './level-camera.js';
+import { cameraController, pictureState } from './level-camera.js';
 
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
@@ -50,6 +50,8 @@ var I18N = {
     hintShake: '手機在晃動，請放穩。',
     hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
     hintCamFail: '開不了相機（{err}）：需要 https 網址並允許相機權限。',
+    hintCamNoPicture: '相機已開啟但沒有畫面：{info}',
+    hintCamDark: '相機畫面全黑：鏡頭可能被遮住，或選到不能用的鏡頭（{info}）。',
     hintHold: '已凍結 Roll 與 Pitch，再點一次解除。', hintYawZero: 'Yaw 已歸零。Yaw 會隨時間慢慢漂移，用前再歸零一次。',
     hintWakeFail: '提醒：無法自動保持螢幕常亮，請在手機設定中暫時關閉自動鎖定。'
   },
@@ -73,6 +75,8 @@ var I18N = {
     hintShake: 'The phone is moving; hold it still.',
     hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
     hintCamFail: 'Cannot open the camera ({err}): it needs an https address and camera permission.',
+    hintCamNoPicture: 'The camera is on but shows no picture: {info}',
+    hintCamDark: 'The camera picture is black: the lens may be covered, or an unusable lens was picked ({info}).',
     hintHold: 'Roll and pitch are held; tap again to release.', hintYawZero: 'Yaw set to 0. Yaw drifts slowly; zero it again before use.',
     hintWakeFail: 'Note: the screen cannot be kept on automatically; turn off auto-lock in the phone’s settings for now.'
   },
@@ -96,6 +100,8 @@ var I18N = {
     hintShake: 'スマートフォンが動いています。静止させてください。',
     hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
     hintCamFail: 'カメラを開けません（{err}）：https のアドレスとカメラの許可が必要です。',
+    hintCamNoPicture: 'カメラは起動していますが映像がありません：{info}',
+    hintCamDark: 'カメラの映像が真っ黒です：レンズがふさがれているか、使えないレンズが選ばれています（{info}）。',
     hintHold: 'ロールとピッチを固定しました。もう一度タップで解除します。', hintYawZero: 'ヨーを 0 にしました。ヨーは少しずつずれるので、使う前に再度 0 にしてください。',
     hintWakeFail: '注意：画面を自動で点灯したままにできません。端末の設定で自動ロックを一時的にオフにしてください。'
   },
@@ -119,6 +125,8 @@ var I18N = {
     hintShake: '휴대폰이 움직이고 있습니다. 고정해 주세요.',
     hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
     hintCamFail: '카메라를 열 수 없습니다({err}): https 주소와 카메라 권한이 필요합니다.',
+    hintCamNoPicture: '카메라가 켜졌지만 화면이 없습니다: {info}',
+    hintCamDark: '카메라 화면이 검은색입니다: 렌즈가 가려졌거나 사용할 수 없는 렌즈가 선택되었습니다({info}).',
     hintHold: '롤과 피치를 고정했습니다. 다시 누르면 해제됩니다.', hintYawZero: '요를 0으로 했습니다. 요는 조금씩 흐르므로 사용 전에 다시 0으로 하세요.',
     hintWakeFail: '참고: 화면을 자동으로 켜 둘 수 없습니다. 휴대폰 설정에서 자동 잠금을 잠시 끄세요.'
   }
@@ -396,7 +404,37 @@ function openCam() {
     if (!s || view !== 'cam') return;
     if (running) setHint('hintCam');
     render();
+    checkPicture(s);
   }, function (e) { if (view === 'cam') setHint('hintCamFail', true, { err: (e && e.name) || '?' }); });
+}
+// A camera that is on can still show nothing (no frames, playback not started, or a depth lens with black frames on
+// some multi-camera phones). Start playback explicitly, then after 3 s say what the browser reports so it can be fixed.
+function checkPicture(s) {
+  var v = $('vid'), frames = null, playErr = '';
+  var pl = v.play(); if (pl && pl.catch) pl.catch(function (e) { playErr = e.name; });
+  if (v.requestVideoFrameCallback) {
+    frames = 0;
+    var tick = function () { frames++; if (frames < 30) v.requestVideoFrameCallback(tick); };
+    v.requestVideoFrameCallback(tick);
+  }
+  setTimeout(function () {
+    if (view !== 'cam' || v.srcObject !== s) return;
+    var luma = null;
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 16;
+      var g = c.getContext('2d'); g.drawImage(v, 0, 0, 16, 16);
+      var d = g.getImageData(0, 0, 16, 16).data, sum = 0;
+      for (var i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      luma = sum / (d.length / 4) / 3;
+    } catch (e) { /* no frame to draw yet: leave luma unknown */ }
+    var st = pictureState({ width: v.videoWidth, paused: v.paused, frames: frames, luma: luma });
+    if (st === 'ok') return;
+    var tr = s.getVideoTracks()[0] || {};
+    var info = (tr.label || '?') + ' · ' + v.videoWidth + '×' + v.videoHeight + ' · ' + (v.paused ? 'paused' : 'playing') +
+      (playErr ? ' (' + playErr + ')' : '') + ' · frames ' + (frames === null ? '?' : frames) +
+      (tr.muted ? ' · muted' : '') + ' · ' + (tr.readyState || '?') + (luma === null ? '' : ' · luma ' + luma.toFixed(0));
+    setHint(st === 'dark' ? 'hintCamDark' : 'hintCamNoPicture', true, { info: info });
+  }, 3000);
 }
 Array.prototype.forEach.call($('viewSeg').children, function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
 window.addEventListener('resize', function () { render(); });

@@ -1,7 +1,7 @@
 // level-camera.test.mjs — 水平儀相機開關（src/web/level-camera.js）：同一時間只開一個串流，背景不佔相機。不開瀏覽器。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraController } from '../src/web/level-camera.js';
+import { cameraController, pictureState } from '../src/web/level-camera.js';
 
 // 假的 getUserMedia：回傳可手動完成的 promise，記下開了幾次、每個串流是否被關掉。
 function fakeCamera() {
@@ -64,4 +64,15 @@ test('失敗時把原本的錯誤傳出去，之後可以再試', async () => {
   await assert.rejects(a, { name: 'NotReadableError' });
   assert.equal(cam.active(), false);
   cam.open(); assert.equal(calls.length, 2);
+});
+
+test('畫面判斷：沒有影格、沒在播放或沒有尺寸為 none，全黑為 dark，其餘為 ok', () => {
+  const base = { width: 1280, paused: false, frames: 30, luma: 90 };
+  assert.equal(pictureState(base), 'ok');
+  assert.equal(pictureState({ ...base, width: 0 }), 'none');
+  assert.equal(pictureState({ ...base, paused: true }), 'none');
+  assert.equal(pictureState({ ...base, frames: 0 }), 'none');
+  assert.equal(pictureState({ ...base, frames: null }), 'ok');   // 瀏覽器不支援計數：不當成沒有影格
+  assert.equal(pictureState({ ...base, luma: 2 }), 'dark');
+  assert.equal(pictureState({ ...base, luma: null }), 'ok');
 });
