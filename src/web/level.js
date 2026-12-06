@@ -172,7 +172,14 @@ var HOLD_IDS = ['dial', 'rRoll', 'rPitch', 'rTot', 'cR', 'cP'];   // the reading
 var held = null, hold = false, view = 'nums', running = false, hintKey = 'hintStart', preShake = null;
 try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
-function setHint(key, warn, vars) { hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : ''; $('hint').classList.toggle('warn', !!warn); }
+// Mode descriptions, as opposed to feedback (calibration progress and result, hold, yaw zero, errors): only these give
+// way to the readings when the phone is held sideways.
+var INFO_HINTS = ['hintStart', 'hintRun', 'hintRunCal', 'hintCam'];
+function setHint(key, warn, vars) {
+  hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : '';
+  $('hint').classList.toggle('warn', !!warn);
+  $('hint').classList.toggle('info', INFO_HINTS.indexOf(key) >= 0);
+}
 function screenAngle() {
   var o = screen.orientation;
   return ((o && typeof o.angle === 'number') ? o.angle : (window.orientation || 0)) / D;
