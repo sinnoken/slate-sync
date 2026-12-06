@@ -151,7 +151,7 @@ var sign = 0;             // +1 or -1: platforms disagree on the sign of acceler
 var hs = null, hc = null; // smoothed sin/cos of the heading
 var cal = { r: 0, p: 0, ok: false }, yaw0 = 0, hintVars = null;
 var rawHead = null, calRun = null;   // unsmoothed heading (radians), and the pan calibration in progress
-var held = null, hold = false, view = 'nums', running = false, hintKey = 'hintStart';
+var held = null, hold = false, view = 'nums', running = false, hintKey = 'hintStart', preShake = null;
 try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
 function setHint(key, warn, vars) { hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : ''; $('hint').classList.toggle('warn', !!warn); }
@@ -225,8 +225,13 @@ function render() {
   $('cR').textContent = 'R ' + sgn(r, 2) + '°'; $('cP').textContent = 'P ' + sgn(p, 2) + '°'; $('cY').textContent = 'Y ' + (y === null ? '--' : sgn(y, 1)) + '°';
   if (view === 'cam') drawOverlay(r, p, tot);
   var shaking = m.n < 8 || m.n > 11.6;
-  if (shaking && !calRun) setHint('hintShake', true);
-  else if (!shaking && hintKey === 'hintShake') setHint(view === 'cam' ? 'hintCam' : 'hintRun');
+  if (shaking && !calRun) {
+    if (hintKey !== 'hintShake') preShake = { key: hintKey, warn: $('hint').classList.contains('warn'), vars: hintVars };
+    setHint('hintShake', true);
+  } else if (!shaking && hintKey === 'hintShake') {
+    var s = preShake; preShake = null;   // back to what was shown before (calibration result, camera error, hold, ...)
+    if (s) setHint(s.key, s.warn, s.vars); else setHint(modeHint());
+  }
 }
 function drawOverlay(r, p, tot) {
   var ov = $('ov'), W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, cx = W / 2, cy = H / 2;
@@ -285,7 +290,7 @@ function start(quiet) {
     keepAwake();
     $('start').hidden = true;
     // The camera opens in parallel and may already have failed: keep that error visible.
-    if (hintKey !== 'hintCamFail') setHint(view === 'cam' && cam.active() ? 'hintCam' : 'hintRun');
+    if (hintKey !== 'hintCamFail') setHint(modeHint());
     return true;
   }, function () { if (!quiet) setHint('hintDenied', true); return false; });
 }
@@ -334,7 +339,11 @@ function finishCal() {
 }
 $('cal').addEventListener('click', function () {
   if (calRun) { finishCal(); return; }
-  (grav ? Promise.resolve(true) : start(false)).then(function (ok) { if (ok && grav) startCal(); else if (ok) setHint('hintNoData', true); });
+  if (grav) { startCal(); return; }
+  // Not started yet: this tap only starts the sensors (no reading has arrived at this point, so it is too early to
+  // call it "no data"; start() checks after 2.5 s). Already running without data: say so now.
+  var was = running;
+  start(false).then(function (ok) { if (ok && was) setHint('hintNoData', true); });
 });
 // Back to the default: no offset removed.
 $('calReset').addEventListener('click', function () {
@@ -346,7 +355,9 @@ function zeroYaw() { var h = heading(); if (h === null) { setHint(running ? 'hin
 function toggleHold() {
   hold = !hold; held = null;
   var m = angles(); if (hold && m) held = corrected(m, cal);   // freeze what is on screen now
-  renderStatic(); setHint(hold ? 'hintHold' : (view === 'cam' ? 'hintCam' : 'hintRun')); if (!hold) render(); }
+  renderStatic(); setHint(hold ? 'hintHold' : modeHint()); if (!hold) render(); }
+// The resting hint for the current view; the camera one only while the camera is actually showing.
+function modeHint() { return view === 'cam' && cam.active() ? 'hintCam' : 'hintRun'; }
 // The readings are the controls: Roll, Pitch or the total tilt toggles hold, Yaw zeroes it (number view and camera bar alike).
 // Before the sensors run, a tap on the stage starts them instead (see start()).
 // A short yellow flash on the tapped reading, plus a tick of vibration where the phone supports it (not iOS Safari).
