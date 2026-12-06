@@ -7,6 +7,7 @@
 // 不碰 DOM 的計算在 level-math.js。
 import { corrected, fitCircle, headingDeg, headingOf, heldAfterCal, pitchOf, rollOf, toScreen, totalTilt, yawOf } from './level-math.js';
 import { cameraController, pictureState } from './level-camera.js';
+import { debugInit, debugLog, debugTrack } from './level-debug.js';   // temporary: camera root cause
 
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
@@ -403,7 +404,7 @@ function setView(v) {
 var cam = cameraController(function () {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject({ name: 'NotSupportedError' });
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-}, function (s) { $('vid').srcObject = s; });
+}, function (s) { debugLog(s ? 'stream attached' : 'stream detached'); $('vid').srcObject = s; });
 function openCam() {
   cam.open().then(function (s) {
     if (!s || view !== 'cam') return;
@@ -417,7 +418,8 @@ function openCam() {
 // later playback; the rejection here is expected (there is no source yet).
 function primeVideo() {
   var v = $('vid'); v.muted = true;
-  var p = v.play(); if (p && p.catch) p.catch(function () {});
+  var p = v.play(); if (p && p.catch) p.catch(function (e) { debugLog('prime play() ' + e.name); });
+  debugLog('prime play() called, activation=' + (navigator.userActivation ? navigator.userActivation.isActive : '?'));
 }
 // Still refused: ask for one tap and play inside it (capture phase, before the readings' own tap handlers).
 function playOnTap(v) {
@@ -436,8 +438,11 @@ function checkPicture(s) {
   if (s === checkedStream) return;   // tapping "Camera" again returns the same stream: one check is enough
   checkedStream = s;
   var v = $('vid'), frames = null, playErr = '';
+  debugTrack(s);
+  debugLog('play() after stream, paused=' + v.paused + ' activation=' + (navigator.userActivation ? navigator.userActivation.isActive : '?'));
   var pl = v.play();
-  if (pl && pl.catch) pl.catch(function (e) { playErr = e.name; if (e.name === 'NotAllowedError' && v.srcObject === s && v.paused) playOnTap(v); });
+  if (pl && pl.then) pl.then(function () { debugLog('play() ok'); });
+  if (pl && pl.catch) pl.catch(function (e) { debugLog('play() ' + e.name + ': ' + e.message); playErr = e.name; if (e.name === 'NotAllowedError' && v.srcObject === s && v.paused) playOnTap(v); });
   if (v.requestVideoFrameCallback) {
     frames = 0;
     var tick = function () { frames++; if (frames < 30) v.requestVideoFrameCallback(tick); };
@@ -465,6 +470,7 @@ function checkPicture(s) {
 Array.prototype.forEach.call($('viewSeg').children, function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
 window.addEventListener('resize', function () { render(); });
 
+debugInit();
 applyI18n();
 setHint('hintStart');
 start(true);   // Android and desktop need no prompt; on iOS this works only if access was already granted
