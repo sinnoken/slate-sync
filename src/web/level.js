@@ -6,6 +6,8 @@
 // 手機直立時方向感測器的 beta／gamma 會遇到萬向鎖，所以 Roll／Pitch 直接由重力向量計算；Yaw 由完整旋轉矩陣算鏡頭方向。
 // 不碰 DOM 的計算在 level-math.js。
 import { corrected, fitCircle, headingDeg, headingOf, heldAfterCal, pitchOf, rollOf, toScreen, totalTilt, yawOf } from './level-math.js';
+import { cameraController } from './level-camera.js';
+
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
 var SMOOTH = 0.12;        // exponential smoothing factor per sensor event
@@ -47,7 +49,7 @@ var I18N = {
     hintCalReset: '已恢復預設：不扣任何偏差。',
     hintShake: '手機在晃動，請放穩。',
     hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
-    hintCamFail: '開不了相機：需要 https 網址並允許相機權限。',
+    hintCamFail: '開不了相機（{err}）：需要 https 網址並允許相機權限。',
     hintHold: '已凍結 Roll 與 Pitch，再點一次解除。', hintYawZero: 'Yaw 已歸零。Yaw 會隨時間慢慢漂移，用前再歸零一次。',
     hintWakeFail: '提醒：無法自動保持螢幕常亮，請在手機設定中暫時關閉自動鎖定。'
   },
@@ -70,7 +72,7 @@ var I18N = {
     hintCalReset: 'Back to default: no offset removed.',
     hintShake: 'The phone is moving; hold it still.',
     hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
-    hintCamFail: 'Cannot open the camera: it needs an https address and camera permission.',
+    hintCamFail: 'Cannot open the camera ({err}): it needs an https address and camera permission.',
     hintHold: 'Roll and pitch are held; tap again to release.', hintYawZero: 'Yaw set to 0. Yaw drifts slowly; zero it again before use.',
     hintWakeFail: 'Note: the screen cannot be kept on automatically; turn off auto-lock in the phone’s settings for now.'
   },
@@ -93,7 +95,7 @@ var I18N = {
     hintCalReset: '初期状態に戻しました：ずれは差し引きません。',
     hintShake: 'スマートフォンが動いています。静止させてください。',
     hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
-    hintCamFail: 'カメラを開けません：https のアドレスとカメラの許可が必要です。',
+    hintCamFail: 'カメラを開けません（{err}）：https のアドレスとカメラの許可が必要です。',
     hintHold: 'ロールとピッチを固定しました。もう一度タップで解除します。', hintYawZero: 'ヨーを 0 にしました。ヨーは少しずつずれるので、使う前に再度 0 にしてください。',
     hintWakeFail: '注意：画面を自動で点灯したままにできません。端末の設定で自動ロックを一時的にオフにしてください。'
   },
@@ -116,7 +118,7 @@ var I18N = {
     hintCalReset: '기본값으로 되돌렸습니다: 오차를 빼지 않습니다.',
     hintShake: '휴대폰이 움직이고 있습니다. 고정해 주세요.',
     hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
-    hintCamFail: '카메라를 열 수 없습니다: https 주소와 카메라 권한이 필요합니다.',
+    hintCamFail: '카메라를 열 수 없습니다({err}): https 주소와 카메라 권한이 필요합니다.',
     hintHold: '롤과 피치를 고정했습니다. 다시 누르면 해제됩니다.', hintYawZero: '요를 0으로 했습니다. 요는 조금씩 흐르므로 사용 전에 다시 0으로 하세요.',
     hintWakeFail: '참고: 화면을 자동으로 켜 둘 수 없습니다. 휴대폰 설정에서 자동 잠금을 잠시 끄세요.'
   }
@@ -149,7 +151,7 @@ var sign = 0;             // +1 or -1: platforms disagree on the sign of acceler
 var hs = null, hc = null; // smoothed sin/cos of the heading
 var cal = { r: 0, p: 0, ok: false }, yaw0 = 0, hintVars = null;
 var rawHead = null, calRun = null;   // unsmoothed heading (radians), and the pan calibration in progress
-var held = null, hold = false, view = 'nums', stream = null, running = false, hintKey = 'hintStart';
+var held = null, hold = false, view = 'nums', running = false, hintKey = 'hintStart';
 try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
 function setHint(key, warn, vars) { hintKey = key; hintVars = vars || null; $('hint').textContent = key ? t(key, hintVars) : ''; $('hint').classList.toggle('warn', !!warn); }
@@ -261,8 +263,8 @@ function keepAwake() {
   navigator.wakeLock.request('screen').catch(function () { setHint('hintWakeFail', true); });
 }
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible') { if (running) keepAwake(); if (view === 'cam' && !stream) setView('cam'); }
-  else if (stream) { stream.getTracks().forEach(function (tr) { tr.stop(); }); stream = null; }   // don't hold the camera in the background
+  if (document.visibilityState === 'visible') { if (running) keepAwake(); if (view === 'cam') openCam(); }
+  else cam.close();   // don't hold the camera in the background
 });
 // iOS asks for "Motion & Orientation" only from requestPermission() called inside a tap, and shows one prompt for both
 // event types. Ask for motion first, inside the tap; the orientation request then resolves from the same grant.
@@ -282,7 +284,7 @@ function start(quiet) {
     if (!quiet) setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
     keepAwake();
     $('start').hidden = true;
-    setHint('hintRun');
+    setHint(view === 'cam' && cam.active() ? 'hintCam' : 'hintRun');
     return true;
   }, function () { if (!quiet) setHint('hintDenied', true); return false; });
 }
@@ -363,18 +365,25 @@ function setView(v) {
   Array.prototype.forEach.call($('viewSeg').children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v); });
   $('nums').hidden = v !== 'nums'; $('cam').hidden = v !== 'cam';
   if (v === 'cam') {
-    start(false).then(function (ok) {
-      if (!ok) return;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setHint('hintCamFail', true); return; }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
-        if (view !== 'cam') { s.getTracks().forEach(function (tr) { tr.stop(); }); return; }
-        stream = s; $('vid').srcObject = s; setHint('hintCam'); render();
-      }, function () { setHint('hintCamFail', true); });
-    });
+    // The camera doesn't wait for the sensors: where motion access is denied (Chromium now has requestPermission too),
+    // the picture still opens and the hint says what is missing.
+    start(false);
+    openCam();
   } else {
-    if (stream) { stream.getTracks().forEach(function (tr) { tr.stop(); }); stream = null; }
+    cam.close();
     setHint(running ? 'hintRun' : 'hintStart');
   }
+}
+var cam = cameraController(function () {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject({ name: 'NotSupportedError' });
+  return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+}, function (s) { $('vid').srcObject = s; });
+function openCam() {
+  cam.open().then(function (s) {
+    if (!s || view !== 'cam') return;
+    if (running) setHint('hintCam');
+    render();
+  }, function (e) { if (view === 'cam') setHint('hintCamFail', true, { err: (e && e.name) || '?' }); });
 }
 Array.prototype.forEach.call($('viewSeg').children, function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
 window.addEventListener('resize', function () { render(); });
