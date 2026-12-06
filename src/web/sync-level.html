@@ -124,9 +124,13 @@
     header { padding-top: 6px; } header h1 { font-size: 24px; } .home { min-height: 44px; min-width: 44px; font-size: 24px; }
     footer { padding-top: 10px; padding-bottom: 8px; gap: 8px; }
   }
-  /* Landscape phones: mode descriptions give the readings their height; feedback and warnings stay. */
+  /* Landscape phones: the hint keeps exactly one line, so the readings don't resize when a hint comes or goes (tapping
+     to hold, zeroing yaw). Mode descriptions are invisible there; feedback is cut to one line; warnings may wrap, since
+     they are rare and must be read in full. */
   @media (max-height: 500px) and (orientation: landscape) {
-    .hint.info { display: none; }
+    .hint { height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hint.info { visibility: hidden; }
+    .hint.warn { height: auto; white-space: normal; }
   }
   /* About 200 % zoom (under 300px wide): the header wraps instead of squeezing the title, the readings go to one
      column at a readable size, and the page scrolls. */
