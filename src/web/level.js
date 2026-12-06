@@ -36,9 +36,10 @@ var I18N = {
     roll: 'Roll（左右）', pitch: 'Pitch（俯仰）',
     yaw: 'Yaw（轉向）', total: '總傾斜',
     viewAria: '顯示', viewNums: '數值', viewCam: '相機', start: '開始',
-    cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', holdAria: 'Roll 與 Pitch：點一下凍結或解除', yawZeroAria: 'Yaw：點一下歸零',
+    cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', dialAria: '儀表', holdHelp: '點一下凍結或解除 Roll 與 Pitch', yawHelp: '點一下把 Yaw 歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
     hintRun: '讀取中。要準到 0.1° 請先校正：手機固定在雲台上，按「校正」後慢慢轉 Pan。',
+    hintRunCal: '讀取中。點數值凍結 Roll 與 Pitch，點 Yaw 歸零。',
     hintNoData: '收不到感測器資料：請用 https 網址，並在 Safari／Chrome 直接開啟，不要在其他 App 內開；橫拿時請先關閉螢幕方向鎖定。',
     hintDenied: '感測器權限被拒：請到瀏覽器的網站設定允許「動作與方向」，再重新整理。',
     hintNoSensor: '這個瀏覽器讀不到動作感測器。',
@@ -62,9 +63,10 @@ var I18N = {
     roll: 'Roll', pitch: 'Pitch',
     yaw: 'Yaw', total: 'Total tilt',
     viewAria: 'View', viewNums: 'Numbers', viewCam: 'Camera', start: 'Start',
-    cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', holdAria: 'Roll and pitch: tap to hold or release', yawZeroAria: 'Yaw: tap to zero',
+    cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', dialAria: 'Dial', holdHelp: 'Tap to hold or release roll and pitch', yawHelp: 'Tap to set yaw to 0',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
     hintRun: 'Reading. For 0.1° accuracy, calibrate first: fix the phone on the head, tap “Calibrate” and pan slowly.',
+    hintRunCal: 'Reading. Tap a reading to hold roll and pitch; tap Yaw to set it to 0.',
     hintNoData: 'No sensor data: open the page from an https address, directly in Safari or Chrome, not inside another app; to hold it sideways, turn off the screen rotation lock first.',
     hintDenied: 'Sensor access was denied: allow “Motion & Orientation” in the browser’s site settings, then reload.',
     hintNoSensor: 'This browser cannot read the motion sensors.',
@@ -88,9 +90,10 @@ var I18N = {
     roll: 'ロール（左右）', pitch: 'ピッチ（上下）',
     yaw: 'ヨー（向き）', total: '合計の傾き',
     viewAria: '表示', viewNums: '数値', viewCam: 'カメラ', start: '開始',
-    cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', holdAria: 'ロールとピッチ：タップで固定／解除', yawZeroAria: 'ヨー：タップで 0 に',
+    cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', dialAria: 'メーター', holdHelp: 'タップでロールとピッチを固定／解除', yawHelp: 'タップでヨーを 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
     hintRun: '読み取り中。0.1° の精度には校正が必要です：雲台に固定し「校正」を押してゆっくりパンします。',
+    hintRunCal: '読み取り中。数値をタップでロールとピッチを固定、ヨーをタップで 0 にします。',
     hintNoData: 'センサーのデータが届きません：https のアドレスで、Safari／Chrome から直接開いてください（他のアプリ内では不可）。横向きで使うときは先に画面の回転ロックをオフにしてください。',
     hintDenied: 'センサーへのアクセスが拒否されました：ブラウザのサイト設定で「モーションと画面の向き」を許可し、再読み込みしてください。',
     hintNoSensor: 'このブラウザではモーションセンサーを読み取れません。',
@@ -114,9 +117,10 @@ var I18N = {
     roll: '롤(좌우)', pitch: '피치(상하)',
     yaw: '요(방향)', total: '전체 기울기',
     viewAria: '보기', viewNums: '숫자', viewCam: '카메라', start: '시작',
-    cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', holdAria: '롤과 피치: 눌러서 고정 또는 해제', yawZeroAria: '요: 눌러서 0으로',
+    cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', dialAria: '계기판', holdHelp: '눌러서 롤과 피치를 고정 또는 해제', yawHelp: '눌러서 요를 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
     hintRun: '읽는 중. 0.1° 정확도가 필요하면 먼저 보정하세요: 헤드에 고정하고 "보정"을 누른 뒤 천천히 팬하세요.',
+    hintRunCal: '읽는 중. 숫자를 누르면 롤과 피치를 고정하고, 요를 누르면 0으로 합니다.',
     hintNoData: '센서 데이터가 없습니다: https 주소로, 다른 앱 안이 아닌 Safari／Chrome에서 직접 여세요. 가로로 들 때는 먼저 화면 회전 잠금을 끄세요.',
     hintDenied: '센서 접근이 거부되었습니다: 브라우저의 사이트 설정에서 "동작 및 방향"을 허용한 뒤 새로고침하세요.',
     hintNoSensor: '이 브라우저는 동작 센서를 읽을 수 없습니다.',
@@ -164,6 +168,7 @@ var sign = 0;             // +1 or -1: platforms disagree on the sign of acceler
 var hs = null, hc = null; // smoothed sin/cos of the heading
 var cal = { r: 0, p: 0, ok: false }, yaw0 = 0, hintVars = null;
 var rawHead = null, calRun = null;   // unsmoothed heading (radians), and the pan calibration in progress
+var HOLD_IDS = ['dial', 'rRoll', 'rPitch', 'rTot', 'cR', 'cP'];   // the readings that toggle hold
 var held = null, hold = false, view = 'nums', running = false, hintKey = 'hintStart', preShake = null;
 try { var sv = JSON.parse(localStorage.getItem('level-cal-v2') || 'null'); if (sv && typeof sv.r === 'number' && typeof sv.p === 'number') cal = { r: sv.r, p: sv.p, ok: true }; } catch (e) {}
 
@@ -272,6 +277,7 @@ function renderStatic() {
   $('cal').textContent = t(calRun ? 'calDone' : 'cal');
   $('calReset').hidden = !cal.ok || !!calRun;
   $('holdState').hidden = !hold; $('nums').classList.toggle('held', hold); $('dial').classList.toggle('held', hold);
+  HOLD_IDS.forEach(function (id) { $(id).setAttribute('aria-pressed', hold); });
   $('cR').classList.toggle('held', hold); $('cP').classList.toggle('held', hold);
   if (hintKey) $('hint').textContent = t(hintKey, hintVars);
 }
@@ -371,7 +377,8 @@ function toggleHold() {
   var m = angles(); if (hold && m) held = corrected(m, cal);   // freeze what is on screen now
   renderStatic(); setHint(hold ? 'hintHold' : modeHint()); if (!hold) render(); }
 // The resting hint for the current view; the camera one only while the camera is actually showing.
-function modeHint() { return view === 'cam' && cam.active() ? 'hintCam' : 'hintRun'; }
+// Once calibrated, the calibration advice would contradict the "Calibrated" badge: explain the taps instead.
+function modeHint() { return view === 'cam' && cam.active() ? 'hintCam' : cal.ok ? 'hintRunCal' : 'hintRun'; }
 // The readings are the controls: Roll, Pitch or the total tilt toggles hold, Yaw zeroes it (number view and camera bar alike).
 // Before the sensors run, a tap on the stage starts them instead (see start()).
 // A short yellow flash on the tapped reading, plus a tick of vibration where the phone supports it (not iOS Safari).
@@ -383,7 +390,7 @@ function tapTarget(el, fn) {
   el.addEventListener('click', function (e) { if (!running) return; e.stopPropagation(); fn(); flash(el); });
   el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (running) { fn(); flash(el); } else start(false); } });
 }
-['dial', 'rRoll', 'rPitch', 'rTot', 'cR', 'cP'].forEach(function (id) { tapTarget($(id), toggleHold); });
+HOLD_IDS.forEach(function (id) { tapTarget($(id), toggleHold); });
 ['rYaw', 'cY'].forEach(function (id) { tapTarget($(id), zeroYaw); });
 
 function setView(v) {
@@ -398,7 +405,7 @@ function setView(v) {
     openCam();
   } else {
     cam.close();
-    setHint(running ? 'hintRun' : 'hintStart');
+    setHint(running ? modeHint() : 'hintStart');
   }
 }
 var cam = cameraController(function () {

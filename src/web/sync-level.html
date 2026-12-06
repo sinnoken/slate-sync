@@ -148,7 +148,7 @@
   </header>
   <main id="stage">
     <section class="nums" id="nums">
-      <div class="dial tap idle" id="dial" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria">
+      <div class="dial tap idle" id="dial" role="button" tabindex="0" aria-pressed="false" aria-label="儀表" aria-describedby="holdHelp" data-i18n-attr="aria-label:dialAria">
         <!-- One dial. Outer band: roll, two segments touching both circles. Inner disc: pitch, a horizon over grey ground
              whose segments reach the disc edge. Centre: the bubble (total tilt). Outside: the yaw triangle.
              At zero the horizontal line reads roll · pitch · bubble · pitch · roll, each 16.8 long with 4-wide gaps.
@@ -169,17 +169,20 @@
         </svg>
       </div>
       <div class="vals">
-        <div class="val tap" id="rRoll" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div></div>
-        <div class="val tap" id="rPitch" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div></div>
-        <div class="val tap" id="rYaw" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:yawZeroAria"><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div></div>
-        <div class="val tap" id="rTot" role="button" tabindex="0" aria-label="" data-i18n-attr="aria-label:holdAria"><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div></div>
+        <div class="val tap" id="rRoll" role="button" tabindex="0" aria-pressed="false" aria-describedby="holdHelp"><div class="k" data-i18n="roll">Roll（左右）</div><div class="v" id="vRoll">--.--<small>°</small></div></div>
+        <div class="val tap" id="rPitch" role="button" tabindex="0" aria-pressed="false" aria-describedby="holdHelp"><div class="k" data-i18n="pitch">Pitch（俯仰）</div><div class="v" id="vPitch">--.--<small>°</small></div></div>
+        <div class="val tap" id="rYaw" role="button" tabindex="0" aria-describedby="yawHelp"><div class="k" data-i18n="yaw">Yaw（轉向）</div><div class="v" id="vYaw">---.-<small>°</small></div></div>
+        <div class="val tap" id="rTot" role="button" tabindex="0" aria-pressed="false" aria-describedby="holdHelp"><div class="k" data-i18n="total">總傾斜</div><div class="v" id="vTot">-.--<small>°</small></div></div>
       </div>
     </section>
     <div class="cam" id="cam" hidden>
       <video id="vid" playsinline muted autoplay></video>
       <svg id="ov" aria-hidden="true"></svg>
-      <div class="bar"><span class="tap" id="cR">R --</span><span class="tap" id="cP">P --</span><span class="tap" id="cY">Y --</span></div>
+      <div class="bar"><span class="tap" id="cR" role="button" tabindex="0" aria-pressed="false" aria-describedby="holdHelp">R --</span><span class="tap" id="cP" role="button" tabindex="0" aria-pressed="false" aria-describedby="holdHelp">P --</span><span class="tap" id="cY" role="button" tabindex="0" aria-describedby="yawHelp">Y --</span></div>
     </div>
+    <!-- How-to for the readings (aria-describedby); hidden text is still read as a description. -->
+    <span id="holdHelp" hidden data-i18n="holdHelp">點一下凍結或解除 Roll 與 Pitch</span>
+    <span id="yawHelp" hidden data-i18n="yawHelp">點一下把 Yaw 歸零</span>
   </main>
   <footer>
     <div class="row">
