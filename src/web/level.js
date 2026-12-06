@@ -51,6 +51,7 @@ var I18N = {
     hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
     hintCamFail: '開不了相機（{err}）：需要 https 網址並允許相機權限。',
     hintCamNoPicture: '相機已開啟但沒有畫面：{info}',
+    hintCamTap: '點一下畫面開始顯示相機預覽。',
     hintCamDark: '相機畫面全黑：鏡頭可能被遮住，或選到不能用的鏡頭（{info}）。',
     hintHold: '已凍結 Roll 與 Pitch，再點一次解除。', hintYawZero: 'Yaw 已歸零。Yaw 會隨時間慢慢漂移，用前再歸零一次。',
     hintWakeFail: '提醒：無法自動保持螢幕常亮，請在手機設定中暫時關閉自動鎖定。'
@@ -76,6 +77,7 @@ var I18N = {
     hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
     hintCamFail: 'Cannot open the camera ({err}): it needs an https address and camera permission.',
     hintCamNoPicture: 'The camera is on but shows no picture: {info}',
+    hintCamTap: 'Tap the screen to show the camera preview.',
     hintCamDark: 'The camera picture is black: the lens may be covered, or an unusable lens was picked ({info}).',
     hintHold: 'Roll and pitch are held; tap again to release.', hintYawZero: 'Yaw set to 0. Yaw drifts slowly; zero it again before use.',
     hintWakeFail: 'Note: the screen cannot be kept on automatically; turn off auto-lock in the phone’s settings for now.'
@@ -101,6 +103,7 @@ var I18N = {
     hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
     hintCamFail: 'カメラを開けません（{err}）：https のアドレスとカメラの許可が必要です。',
     hintCamNoPicture: 'カメラは起動していますが映像がありません：{info}',
+    hintCamTap: '画面をタップするとカメラのプレビューが表示されます。',
     hintCamDark: 'カメラの映像が真っ黒です：レンズがふさがれているか、使えないレンズが選ばれています（{info}）。',
     hintHold: 'ロールとピッチを固定しました。もう一度タップで解除します。', hintYawZero: 'ヨーを 0 にしました。ヨーは少しずつずれるので、使う前に再度 0 にしてください。',
     hintWakeFail: '注意：画面を自動で点灯したままにできません。端末の設定で自動ロックを一時的にオフにしてください。'
@@ -126,6 +129,7 @@ var I18N = {
     hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
     hintCamFail: '카메라를 열 수 없습니다({err}): https 주소와 카메라 권한이 필요합니다.',
     hintCamNoPicture: '카메라가 켜졌지만 화면이 없습니다: {info}',
+    hintCamTap: '화면을 누르면 카메라 미리보기가 표시됩니다.',
     hintCamDark: '카메라 화면이 검은색입니다: 렌즈가 가려졌거나 사용할 수 없는 렌즈가 선택되었습니다({info}).',
     hintHold: '롤과 피치를 고정했습니다. 다시 누르면 해제됩니다.', hintYawZero: '요를 0으로 했습니다. 요는 조금씩 흐르므로 사용 전에 다시 0으로 하세요.',
     hintWakeFail: '참고: 화면을 자동으로 켜 둘 수 없습니다. 휴대폰 설정에서 자동 잠금을 잠시 끄세요.'
@@ -389,6 +393,7 @@ function setView(v) {
     // The camera doesn't wait for the sensors: where motion access is denied (Chromium now has requestPermission too),
     // the picture still opens and the hint says what is missing.
     start(false);
+    primeVideo();
     openCam();
   } else {
     cam.close();
@@ -407,18 +412,35 @@ function openCam() {
     checkPicture(s);
   }, function (e) { if (view === 'cam') setHint('hintCamFail', true, { err: (e && e.name) || '?' }); });
 }
+// An Android phone refused the play() that runs after the asynchronous getUserMedia (NotAllowedError, muted video and
+// all), so the stream ran behind a paused, black video. A play() inside the tap on "Camera" unlocks the element for
+// later playback; the rejection here is expected (there is no source yet).
+function primeVideo() {
+  var v = $('vid'); v.muted = true;
+  var p = v.play(); if (p && p.catch) p.catch(function () {});
+}
+// Still refused: ask for one tap and play inside it (capture phase, before the readings' own tap handlers).
+function playOnTap(v) {
+  setHint('hintCamTap', true);
+  document.addEventListener('click', function resume() {
+    document.removeEventListener('click', resume, true);
+    v.play().then(function () { if (hintKey === 'hintCamTap') setHint(modeHint()); },
+      function (e) { setHint('hintCamFail', true, { err: 'play ' + e.name }); });
+  }, true);
+}
 // A camera that is on can still show nothing (no frames, playback not started, or a depth lens with black frames on
 // some multi-camera phones). Start playback explicitly, then after 3 s say what the browser reports so it can be fixed.
 function checkPicture(s) {
   var v = $('vid'), frames = null, playErr = '';
-  var pl = v.play(); if (pl && pl.catch) pl.catch(function (e) { playErr = e.name; });
+  var pl = v.play();
+  if (pl && pl.catch) pl.catch(function (e) { playErr = e.name; if (e.name === 'NotAllowedError' && v.srcObject === s && v.paused) playOnTap(v); });
   if (v.requestVideoFrameCallback) {
     frames = 0;
     var tick = function () { frames++; if (frames < 30) v.requestVideoFrameCallback(tick); };
     v.requestVideoFrameCallback(tick);
   }
   setTimeout(function () {
-    if (view !== 'cam' || v.srcObject !== s) return;
+    if (view !== 'cam' || v.srcObject !== s || hintKey === 'hintCamTap') return;   // waiting for the tap: that hint stays
     var luma = null;
     try {
       var c = document.createElement('canvas'); c.width = c.height = 16;
