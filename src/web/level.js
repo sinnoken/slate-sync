@@ -284,7 +284,8 @@ function start(quiet) {
     if (!quiet) setTimeout(function () { if (!grav) setHint('hintNoData', true); }, 2500);
     keepAwake();
     $('start').hidden = true;
-    setHint(view === 'cam' && cam.active() ? 'hintCam' : 'hintRun');
+    // The camera opens in parallel and may already have failed: keep that error visible.
+    if (hintKey !== 'hintCamFail') setHint(view === 'cam' && cam.active() ? 'hintCam' : 'hintRun');
     return true;
   }, function () { if (!quiet) setHint('hintDenied', true); return false; });
 }

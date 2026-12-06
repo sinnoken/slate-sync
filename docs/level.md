@@ -1,6 +1,6 @@
 # 水平儀
 
-手機水平儀頁面（`sync-level.html`）的角度定義、儀表與數值、操作、轉 Pan 校正、權限與安裝。程式在 `src/web/level.js` 與 `src/web/sync-level.html`。
+手機水平儀頁面（`sync-level.html`）的角度定義、儀表與數值、操作、轉 Pan 校正、權限與安裝。程式在 `src/web/level.js`（頁面）、`src/web/level-math.js`（角度與校正的計算）、`src/web/level-camera.js`（相機開關）與 `src/web/sync-level.html`。
 
 ## 用途
 
