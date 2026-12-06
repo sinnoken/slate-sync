@@ -43,7 +43,7 @@ function bundledPage(name, template, entry, sources) {
   } catch (e) { return [name, h, src, e.message]; }
 }
 const SLATE_SRC = ['src/web/slate.js', 'src/web/slate-mode.js'].map(f => path.join(ROOT, f));
-const LEVEL_SRC = ['src/web/level.js', 'src/web/level-math.js', 'src/web/level-camera.js', 'src/web/level-debug.js'].map(f => path.join(ROOT, f));
+const LEVEL_SRC = ['src/web/level.js', 'src/web/level-math.js', 'src/web/level-camera.js'].map(f => path.join(ROOT, f));
 const slatePage = () => bundledPage('場記板（src/web/slate.js）', 'src/web/sync-slate.html', 'src/web/slate.js', SLATE_SRC);
 const levelPage = () => bundledPage('水平儀（src/web/level.js）', 'src/web/sync-level.html', 'src/web/level.js', LEVEL_SRC);
 const analyzerPage = () => bundledPage('分析器（src/）', 'src/web/sync-analyzer.html', 'src/web/main.js',
