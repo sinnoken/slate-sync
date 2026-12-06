@@ -424,13 +424,17 @@ function playOnTap(v) {
   setHint('hintCamTap', true);
   document.addEventListener('click', function resume() {
     document.removeEventListener('click', resume, true);
-    v.play().then(function () { if (hintKey === 'hintCamTap') setHint(modeHint()); },
-      function (e) { setHint('hintCamFail', true, { err: 'play ' + e.name }); });
+    v.play().then(function () { if (/^hintCam(Tap|NoPicture|Dark)$/.test(hintKey)) setHint(modeHint()); },
+      // This tap may be the one on "Numbers": closing the camera aborts the pending play(), which is no error.
+      function (e) { if (view === 'cam' && v.srcObject) setHint('hintCamFail', true, { err: 'play ' + e.name }); });
   }, true);
 }
 // A camera that is on can still show nothing (no frames, playback not started, or a depth lens with black frames on
 // some multi-camera phones). Start playback explicitly, then after 3 s say what the browser reports so it can be fixed.
+var checkedStream = null;
 function checkPicture(s) {
+  if (s === checkedStream) return;   // tapping "Camera" again returns the same stream: one check is enough
+  checkedStream = s;
   var v = $('vid'), frames = null, playErr = '';
   var pl = v.play();
   if (pl && pl.catch) pl.catch(function (e) { playErr = e.name; if (e.name === 'NotAllowedError' && v.srcObject === s && v.paused) playOnTap(v); });
