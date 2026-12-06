@@ -27,6 +27,9 @@ export function debugInit() {
 
 export function debugOn() { return on; }
 
+// A/B switch for the root cause, only while debugging: ?debug=1&prime=0 skips the play() in the "Camera" tap.
+export function debugNoPrime() { return on && /[?&]prime=0/.test(location.search); }
+
 export function debugLog(msg) {
   if (!on) return;
   lines.push(((performance.now() - t0) / 1000).toFixed(2) + ' ' + msg);

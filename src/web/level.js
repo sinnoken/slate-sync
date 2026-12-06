@@ -7,7 +7,7 @@
 // 不碰 DOM 的計算在 level-math.js。
 import { corrected, fitCircle, headingDeg, headingOf, heldAfterCal, pitchOf, rollOf, toScreen, totalTilt, yawOf } from './level-math.js';
 import { cameraController, pictureState } from './level-camera.js';
-import { debugInit, debugLog, debugTrack } from './level-debug.js';   // temporary: camera root cause
+import { debugInit, debugLog, debugNoPrime, debugTrack } from './level-debug.js';   // temporary: camera root cause
 
 var $ = function (id) { return document.getElementById(id); };
 var D = 180 / Math.PI;
@@ -424,6 +424,7 @@ function openCam() {
 // all), so the stream ran behind a paused, black video. A play() inside the tap on "Camera" unlocks the element for
 // later playback; the rejection here is expected (there is no source yet).
 function primeVideo() {
+  if (debugNoPrime()) { debugLog('prime skipped (prime=0)'); return; }
   var v = $('vid'); v.muted = true;
   var p = v.play(); if (p && p.catch) p.catch(function (e) { debugLog('prime play() ' + e.name); });
   debugLog('prime play() called, activation=' + (navigator.userActivation ? navigator.userActivation.isActive : '?'));
