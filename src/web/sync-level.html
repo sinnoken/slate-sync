@@ -47,7 +47,9 @@
   .cam .bar .held { color: var(--mark); }
 
   /* Below 160px (landscape at 200 % zoom) the dial and readings no longer fit; the page scrolls instead. */
-  main { min-height: 160px; position: relative; display: grid; place-items: center; container-type: size; }
+  /* Readings stay in the same centred 760px column as the header and footer; the camera view (absolute) still fills it all. */
+  main { min-height: 160px; position: relative; display: grid; place-items: center; container-type: size;
+    padding-inline: max(0px, calc((100vw - 760px) / 2)); }
   /* Layout: the dial, then a 2 × 2 grid of readings. Portrait stacks them; landscape puts them side by side. */
   .nums { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; gap: min(3cqh, 20px);
     width: 100%; height: 100%; padding: 0 12px; }
@@ -98,7 +100,7 @@
   .hint { min-height: 1.35em; }
   .hint.warn { color: var(--mark); }
   @media (max-height: 500px) {
-    header h1 { font-size: 24px; } .home { min-height: 44px; min-width: 44px; font-size: 24px; }
+    header h1 { font-size: 24px; }   /* the home button stays 52px like the slate's icon buttons */
   }
   /* Landscape phones: the hint keeps exactly one line, so the readings don't resize when a hint comes or goes (tapping
      to hold, zeroing yaw). Mode descriptions are invisible there; feedback is cut to one line; warnings and the
