@@ -15,15 +15,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Atkinson+Hyperlegible+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui-base.css">
 <style>
-  :root {
-    --ink:#ffffff; --ground:#000000; --dim:#8a8f98; --line:#646973; --panel:#15171b;
-    --hm:#4fc3ff; --ss:#ffffff; --ff:#ffd400; --mark:#ffd400; --bad:#ff8a80; --bad-line:#5a2a2a;
-    color-scheme: dark;
-    box-sizing: border-box;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
+  /* Shared layout and controls: src/web/ui-base.css. */
+  :root { --bad-line:#5a2a2a; }
   /* Colour palettes (settings → 外觀). They recolour digits and controls only; the full-screen sync flash
      stays pure white on black (.flash-ov, main.inv) because the camera records it as the sync reference. */
   :root[data-palette="white"] { --hm:#ffffff; --ss:#ffffff; --ff:#ffffff; --dim:#c2c6cc; }
@@ -33,17 +28,8 @@
     --ink:#111111; --ground:#ffffff; --dim:#5d6168; --line:#d0d2d6; --panel:#f1f1ef; --mark:#7a6000; --bad:#b3261e; --bad-line:#e8b4b0;
     color: var(--ink); color-scheme: light;
   }
-  *, *::before, *::after { box-sizing: inherit; }
-  html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--ground); }
-  body {
-    height: 100%; margin: 0; background: var(--ground); color: var(--ink);
-    font-family: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-    display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); width: 100%; overflow: hidden;
-    -webkit-user-select: none; user-select: none;
-    touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
-  }
+  body { height: 100%; overflow: hidden; }
 
-  header { padding: 12px max(16px, env(safe-area-inset-left, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
   .tag {
     width: 100%; min-height: 52px; background: transparent; border: none; border-bottom: 2px solid var(--line);
     color: var(--ink); font-family: inherit; font-weight: 700; font-size: clamp(28px, 8vw, 52px); line-height: 1;
@@ -68,38 +54,19 @@
   .status { min-height: 1.3em; color: var(--dim); font-size: min(5.5cqw, 7cqh); line-height: 1.3; text-align: center; margin: .2em auto 0; max-width: 90cqw; contain: layout paint; }
   .status.done { color: var(--mark); }
 
-  /* Control area: a panel with its own top padding and rounded top corners, so the white half-second
-     meets a finished edge instead of cutting straight into the buttons. */
-  footer { padding: 16px max(16px, env(safe-area-inset-left, 0px)) 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
-    position: relative; z-index: 21; background: var(--panel); border-radius: 20px 20px 0 0; }
   .bar { height: 20px; background: var(--line); border-radius: 4px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 100%; background: var(--mark); transform: scaleX(0); transform-origin: left center; will-change: transform; }
 
-  .row { display: flex; gap: 12px; align-items: center; }
   .chips { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; padding: 2px; }
   .chips::-webkit-scrollbar { display: none; }
-  button {
-    font-family: inherit; font-size: 22px; font-weight: 500; color: var(--ink);
-    background: transparent; border: 2px solid var(--line); border-radius: 999px;
-    min-height: 52px; min-width: 52px; padding: 8px 18px; cursor: pointer; white-space: nowrap;
-    touch-action: manipulation; transition: background-color .1s;
-  }
-  button:active { background: var(--line); }
-  button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
   button[aria-pressed="true"].sel { background: var(--ink); border-color: var(--ink); color: var(--ground); }
   .chip[aria-pressed="true"] { border-color: var(--mark); color: var(--mark); }
   button.off { color: var(--dim); }
-  .seg { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
-  .seg button { border: none; border-radius: 0; min-width: 64px; }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
   .grow { flex: 1; }
-  .go { border-color: var(--mark); color: var(--mark); font-weight: 700; min-width: 96px; }
   .go.stop { background: var(--mark); color: var(--ground); }
-  .hint { margin: 0; color: var(--dim); font-size: 17px; line-height: 1.35; }
-  .hint[hidden] { display: none; }
   .cd[hidden] { display: none; }
   .controls { flex-wrap: wrap; }
-  .controls button, .seg button { font-size: 20px; padding: 8px 14px; }
+  .controls button { font-size: 20px; padding: 8px 14px; }
   .chips.locked .chip { opacity: .35; pointer-events: none; }
   .chip { flex: none; }
   body.clean .tag::placeholder { color: transparent; }
@@ -108,12 +75,11 @@
   body.clean .tag { border-bottom-color: transparent; pointer-events: none; }
   @media (max-height: 500px) {
     .hint { display: none; }
-    header { padding-top: 6px; }
     .tag { font-size: 26px; min-height: 44px; }
     .clock .hm { font-size: calc(min(20cqw, 30cqh) * var(--k, 1)); }
     .clock .sf { font-size: calc(min(37cqw, 62cqh) * var(--k, 1)); }
     .clock.wide .sf { font-size: calc(min(30cqw, 62cqh) * var(--k, 1)); }
-    footer { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-top: 10px; padding-bottom: 8px; }
+    footer { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
     footer .bar { grid-column: 1 / -1; height: 16px; }
     footer .cd { min-width: 0; }
   }
@@ -129,7 +95,6 @@
   .fps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
   .fps-grid button { border-radius: 12px; font-variant-numeric: tabular-nums; }
   .sheet .close { width: 100%; }
-  header.top { display: flex; align-items: center; gap: 10px; position: relative; z-index: 21; }
   header.top .scene { flex: 1; min-width: 0; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--dim); padding: 8px 13px; font-size: 18px; }
   .icon-btn .lbl:empty { display: none; }
@@ -137,7 +102,6 @@
   body.clean .icon-btn { display: none; }
   .icon-btn[hidden] { display: none; }
   .chips[hidden] { display: none; }
-  button:disabled { opacity: .35; pointer-events: none; }
   .clock .neg { color: var(--bad); }
   .time-field { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; font-size: 20px; flex-wrap: wrap; }
   .time-field input {
@@ -208,12 +172,6 @@
   .gate button { min-height: 64px; min-width: 200px; font-size: 28px; border-color: var(--mark); }
   .gate[hidden] { display: none; }
 
-  /* ---- Layout rhythm: one spacing scale (8 / 12 / 16 / 24) ---- */
-  /* Wide screens: keep header and controls in one centered column instead of pinning them to the far edges. */
-  header.top, footer {
-    padding-left: max(16px, env(safe-area-inset-left, 0px), calc((100vw - 760px) / 2));
-    padding-right: max(16px, env(safe-area-inset-right, 0px), calc((100vw - 760px) / 2));
-  }
   /* Settings page: segmented controls fill the card and split it evenly. */
   .page .seg { display: flex; width: 100%; }
   .page .seg button { flex: 1 1 0; min-width: 0; }
@@ -259,8 +217,7 @@
      room. Only text size and side padding shrink; button height (touch target) stays the same. */
   @media (max-height: 500px) and (max-width: 760px) {
     .controls { flex-wrap: nowrap; gap: 8px; }
-    .controls button, .seg button, .chips .chip, .cd .go, .cd .icon-btn { font-size: 17px; padding-left: 10px; padding-right: 10px; }
-    .seg button { min-width: 48px; }
+    .controls button, .chips .chip, .cd .go, .cd .icon-btn { font-size: 17px; padding-left: 10px; padding-right: 10px; }
     .cd .go { min-width: 80px; }
   }
   /* Phones held upright: width, not height, limits two-row digits, so stack hours / minutes / seconds / frames

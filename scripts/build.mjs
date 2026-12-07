@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // build.mjs — 建置網頁到 dist/：web/ 的檔案原樣複製（首頁、PWA 檔案）；場記板、分析器與水平儀各由 src/web/ 的程式打包後
 // 內嵌進範本（單一 HTML 檔，存到本機直接開也能用）：slate.js → sync-slate.html、main.js → sync-analyzer.html、
-// level.js → sync-level.html。
+// level.js → sync-level.html。場記板與水平儀共用的版面 src/web/ui-base.css 也內嵌進這兩頁（<link> 插槽換成 <style>）。
 //
 // 用法：
 //   node scripts/build.mjs            # 建置一次
@@ -15,11 +15,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
-// Each page: its entry script, the template the bundle is inlined into, and the tag in the template it replaces.
-const PAGES = [['slate', 'sync-slate.html'], ['main', 'sync-analyzer.html'], ['level', 'sync-level.html']].map(([name, html]) => ({
-  name, entry: path.join(ROOT, 'src', 'web', name + '.js'), template: path.join(ROOT, 'src', 'web', html),
-  out: path.join(DIST, html), slot: `<script src="${name}.js"></script>`,
-}));
+// Each page: its entry script, the template the bundle is inlined into, the tag in the template it replaces, and
+// whether the template takes the shared stylesheet.
+const PAGES = [['slate', 'sync-slate.html', true], ['main', 'sync-analyzer.html', false], ['level', 'sync-level.html', true]]
+  .map(([name, html, base]) => ({
+    name, entry: path.join(ROOT, 'src', 'web', name + '.js'), template: path.join(ROOT, 'src', 'web', html),
+    out: path.join(DIST, html), slot: `<script src="${name}.js"></script>`, base,
+  }));
+// The shared stylesheet and the tag in a template it replaces.
+const BASE_CSS = path.join(ROOT, 'src', 'web', 'ui-base.css');
+const CSS_SLOT = '<link rel="stylesheet" href="ui-base.css">';
 
 async function filesUnder(dir) {
   const out = [];
@@ -35,7 +40,7 @@ const watchExtras = {
   name: 'watch-extras',
   setup(build) {
     build.onLoad({ filter: /[\\/]src[\\/]web[\\/](main|slate|level)\.js$/ }, async args => ({
-      contents: await readFile(args.path, 'utf8'), loader: 'js', watchFiles: [...PAGES.map(p => p.template), ...await filesUnder(WEB)],
+      contents: await readFile(args.path, 'utf8'), loader: 'js', watchFiles: [...PAGES.map(p => p.template), BASE_CSS, ...await filesUnder(WEB)],
     }));
   },
 };
@@ -59,12 +64,17 @@ const writePages = {
       if (result.errors.length) return;
       const files = new Map();       // dist path -> contents
       for (const f of await filesUnder(WEB)) files.set(path.join(DIST, path.relative(WEB, f)), await readFile(f));
+      const css = await readFile(BASE_CSS, 'utf8');
+      if (/<\/style/i.test(css)) throw new Error('ui-base.css 含有 </style，無法內嵌');
       for (const pg of PAGES) {
         const js = result.outputFiles.find(f => path.basename(f.path) === pg.name + '.js').text;
         if (/<\/script/i.test(js)) throw new Error(`${pg.name}.js 的打包結果含有 </script，無法內嵌`);
-        const html = await readFile(pg.template, 'utf8');
+        let html = await readFile(pg.template, 'utf8');
         if (html.split(pg.slot).length !== 2) throw new Error(`${path.relative(ROOT, pg.template)} 必須正好有一個 ${pg.slot}`);
-        // A replacer function, so "$&" and the like in the bundle are not read as replacement patterns.
+        if (html.split(CSS_SLOT).length !== (pg.base ? 2 : 1))
+          throw new Error(`${path.relative(ROOT, pg.template)} 必須${pg.base ? '正好有一個' : '沒有'} ${CSS_SLOT}`);
+        // Replacer functions, so "$&" and the like in the inlined code are not read as replacement patterns.
+        if (pg.base) html = html.replace(CSS_SLOT, () => `<style>\n${css}</style>`);
         files.set(pg.out, Buffer.from(html.replace(pg.slot, () => `<script>\n${js}</script>`)));
       }
       const next = new Map([...files].map(([f, d]) => [f, sha(d)]));

@@ -6,8 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as m from '../src/web/slate-mode.js';
 import { ROOT } from './lib/root.mjs';
+import { mergedCss } from './lib/page-css.mjs';
 
 const HTML = fs.readFileSync(path.join(ROOT, 'src', 'web', 'sync-slate.html'), 'utf8');
+const CSS = mergedCss(HTML);      // src/web/ui-base.css + the page's own <style>, as the built page applies them
 const JS = fs.readFileSync(path.join(ROOT, 'src', 'web', 'slate.js'), 'utf8');
 const PAGE = HTML.slice(HTML.indexOf('<div class="page-body">'), HTML.indexOf('<div class="sheet-wrap" id="schedWrap"'));
 const sections = PAGE.split('<section class="grp">').slice(1).map(s => s.slice(0, s.indexOf('</section>')));
@@ -33,10 +35,10 @@ test('排版規則 1：每個設定是一張卡片（標題、一行說明、控
 });
 
 test('排版規則 2：選取只有白底黑字一種樣式，黃色不用於選取（主畫面的倒數長度與靜音鈕除外）', () => {
-  assert.match(HTML, /\.seg button\[aria-pressed="true"\] \{ background: var\(--ink\); color: var\(--ground\); \}/);
-  assert.match(HTML, /button\[aria-pressed="true"\]\.sel \{ background: var\(--ink\); border-color: var\(--ink\); color: var\(--ground\); \}/);
+  assert.match(CSS, /\.seg button\[aria-pressed="true"\] \{ background: var\(--ink\); color: var\(--ground\); \}/);
+  assert.match(CSS, /button\[aria-pressed="true"\]\.sel \{ background: var\(--ink\); border-color: var\(--ink\); color: var\(--ground\); \}/);
   // 去掉註解與 @media 的外層再逐條解析（否則 @media 裡的第一條規則會連同 @media 一起被當成選擇器）。
-  const css = HTML.slice(HTML.indexOf('<style>') + 7, HTML.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/@media[^{]*\{/g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body]);
   // 設定頁與排程對話框的選擇器：選取狀態與排程的指定時間。
@@ -53,7 +55,7 @@ test('排版規則 3：4 個以內用分段按鈕，超過 4 個用格狀（「�
   for (const [, id, inner] of segs) assert.ok((inner.match(/<button/g) || []).length <= 4, id);
   const lang = PAGE.match(/<div class="lang-grid"[^>]*>([\s\S]*?)<\/div>/)[1];
   assert.equal((lang.match(/<button/g) || []).length, 5);
-  assert.ok(!/lang-grid button:first-child/.test(HTML), '「自動」不另占一行');
+  assert.ok(!/lang-grid button:first-child/.test(CSS), '「自動」不另占一行');
   assert.match(PAGE, /<div class="fps-grid" id="fpsGrid"/);
   assert.equal(m.FPS_LIST.length, 12);
 });
