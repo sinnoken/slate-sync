@@ -99,6 +99,9 @@
   /* The hint keeps its line while empty, so the readings don't move when a hint comes or goes. */
   .hint { min-height: 1.35em; }
   .hint.warn { color: var(--mark); }
+  /* Clean mode (tap an empty spot): header and footer go, the readings and the camera view take the whole screen. */
+  body.clean > header, body.clean > footer { display: none; }
+  body.clean { grid-template-rows: 1fr; }   /* main is then the only row; with the shared auto/1fr/auto it would collapse */
   @media (max-height: 500px) {
     header h1 { font-size: 24px; }   /* the home button stays 52px like the slate's icon buttons */
   }

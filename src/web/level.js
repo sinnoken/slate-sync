@@ -38,7 +38,7 @@ var I18N = {
     cal: '校正', calDone: '完成', calReset: '重設', calOn: '已校正', calOff: '未校正', held: '凍結中', dialAria: '儀表', holdHelp: '點一下凍結或解除 Roll 與 Pitch', yawHelp: '點一下把 Yaw 歸零',
     hintStart: '按「開始」或點一下數字，並在跳出的視窗允許「動作與方向」。手機像相機一樣拿：直拿、橫拿都可以，螢幕朝自己。',
     hintRun: '讀取中。要準到 0.1° 請先校正：手機固定在雲台上，按「校正」後慢慢轉 Pan。',
-    hintRunCal: '讀取中。點數值凍結 Roll 與 Pitch，點 Yaw 歸零。',
+    hintRunCal: '讀取中。點數值凍結 Roll 與 Pitch，點 Yaw 歸零，點空白處隱藏按鈕。',
     hintNoData: '收不到感測器資料：請用 https 網址，並在 Safari／Chrome 直接開啟，不要在其他 App 內開；橫拿時請先關閉螢幕方向鎖定。',
     hintDenied: '感測器權限被拒：請到瀏覽器的網站設定允許「動作與方向」，再重新整理。',
     hintNoSensor: '這個瀏覽器讀不到動作感測器。',
@@ -49,7 +49,7 @@ var I18N = {
     hintCalNoYaw: '讀不到方向感測器，沒辦法用轉 Pan 校正。',
     hintCalReset: '已恢復預設：不扣任何偏差。',
     hintShake: '手機在晃動，請放穩。',
-    hintCam: '相機模式：長線是水平線（Roll），兩側小標記是 Pitch；對準時變綠。',
+    hintCam: '相機模式：長線是水平線（Roll），兩側標記是 Pitch，對準時變綠；點畫面可隱藏按鈕。',
     hintCamFail: '開不了相機（{err}）：需要 https 網址並允許相機權限。',
     hintCamNoPicture: '相機已開啟但沒有畫面：{info}',
     hintCamTap: '點一下畫面開始顯示相機預覽。',
@@ -65,7 +65,7 @@ var I18N = {
     cal: 'Calibrate', calDone: 'Done', calReset: 'Reset', calOn: 'Calibrated', calOff: 'Not calibrated', held: 'Held', dialAria: 'Dial', holdHelp: 'Tap to hold or release roll and pitch', yawHelp: 'Tap to set yaw to 0',
     hintStart: 'Tap “Start” or the readings, then allow “Motion & Orientation” when asked. Hold the phone like a camera, upright or sideways, screen facing you.',
     hintRun: 'Reading. For 0.1° accuracy, calibrate first: fix the phone on the head, tap “Calibrate” and pan slowly.',
-    hintRunCal: 'Reading. Tap a reading to hold roll and pitch; tap Yaw to set it to 0.',
+    hintRunCal: 'Reading. Tap a reading to hold roll and pitch, tap Yaw to zero it, tap an empty spot to hide the buttons.',
     hintNoData: 'No sensor data: open the page from an https address, directly in Safari or Chrome, not inside another app; to hold it sideways, turn off the screen rotation lock first.',
     hintDenied: 'Sensor access was denied: allow “Motion & Orientation” in the browser’s site settings, then reload.',
     hintNoSensor: 'This browser cannot read the motion sensors.',
@@ -76,7 +76,7 @@ var I18N = {
     hintCalNoYaw: 'No orientation sensor, so pan calibration is not possible.',
     hintCalReset: 'Back to default: no offset removed.',
     hintShake: 'The phone is moving; hold it still.',
-    hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch; they turn green when level.',
+    hintCam: 'Camera view: the long line is the horizon (roll), the side marks show pitch, green when level; tap the picture to hide the buttons.',
     hintCamFail: 'Cannot open the camera ({err}): it needs an https address and camera permission.',
     hintCamNoPicture: 'The camera is on but shows no picture: {info}',
     hintCamTap: 'Tap the screen to show the camera preview.',
@@ -92,7 +92,7 @@ var I18N = {
     cal: '校正', calDone: '完了', calReset: 'リセット', calOn: '校正済み', calOff: '未校正', held: '固定中', dialAria: 'メーター', holdHelp: 'タップでロールとピッチを固定／解除', yawHelp: 'タップでヨーを 0 に',
     hintStart: '「開始」か数値をタップし、表示されたら「モーションと画面の向き」を許可してください。カメラのように縦でも横でも構え、画面を自分に向けます。',
     hintRun: '読み取り中。0.1° の精度には校正が必要です：雲台に固定し「校正」を押してゆっくりパンします。',
-    hintRunCal: '読み取り中。数値をタップでロールとピッチを固定、ヨーをタップで 0 にします。',
+    hintRunCal: '読み取り中。数値をタップでロールとピッチを固定、ヨーをタップで 0、空いている所をタップでボタンを隠します。',
     hintNoData: 'センサーのデータが届きません：https のアドレスで、Safari／Chrome から直接開いてください（他のアプリ内では不可）。横向きで使うときは先に画面の回転ロックをオフにしてください。',
     hintDenied: 'センサーへのアクセスが拒否されました：ブラウザのサイト設定で「モーションと画面の向き」を許可し、再読み込みしてください。',
     hintNoSensor: 'このブラウザではモーションセンサーを読み取れません。',
@@ -103,7 +103,7 @@ var I18N = {
     hintCalNoYaw: '方位センサーが読めないため、パン校正はできません。',
     hintCalReset: '初期状態に戻しました：ずれは差し引きません。',
     hintShake: 'スマートフォンが動いています。静止させてください。',
-    hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチです。水平になると緑になります。',
+    hintCam: 'カメラ表示：長い線が水平線（ロール）、両側の印がピッチで、水平になると緑。映像をタップでボタンを隠します。',
     hintCamFail: 'カメラを開けません（{err}）：https のアドレスとカメラの許可が必要です。',
     hintCamNoPicture: 'カメラは起動していますが映像がありません：{info}',
     hintCamTap: '画面をタップするとカメラのプレビューが表示されます。',
@@ -119,7 +119,7 @@ var I18N = {
     cal: '보정', calDone: '완료', calReset: '초기화', calOn: '보정됨', calOff: '보정 안 됨', held: '고정됨', dialAria: '계기판', holdHelp: '눌러서 롤과 피치를 고정 또는 해제', yawHelp: '눌러서 요를 0으로',
     hintStart: '"시작"이나 숫자를 누르고, 창이 뜨면 "동작 및 방향"을 허용하세요. 카메라처럼 세로나 가로로 들고 화면이 자신을 향하게 합니다.',
     hintRun: '읽는 중. 0.1° 정확도가 필요하면 먼저 보정하세요: 헤드에 고정하고 "보정"을 누른 뒤 천천히 팬하세요.',
-    hintRunCal: '읽는 중. 숫자를 누르면 롤과 피치를 고정하고, 요를 누르면 0으로 합니다.',
+    hintRunCal: '읽는 중. 숫자를 누르면 롤과 피치를 고정, 요를 누르면 0, 빈 곳을 누르면 버튼을 숨깁니다.',
     hintNoData: '센서 데이터가 없습니다: https 주소로, 다른 앱 안이 아닌 Safari／Chrome에서 직접 여세요. 가로로 들 때는 먼저 화면 회전 잠금을 끄세요.',
     hintDenied: '센서 접근이 거부되었습니다: 브라우저의 사이트 설정에서 "동작 및 방향"을 허용한 뒤 새로고침하세요.',
     hintNoSensor: '이 브라우저는 동작 센서를 읽을 수 없습니다.',
@@ -130,7 +130,7 @@ var I18N = {
     hintCalNoYaw: '방향 센서를 읽을 수 없어 팬 보정을 할 수 없습니다.',
     hintCalReset: '기본값으로 되돌렸습니다: 오차를 빼지 않습니다.',
     hintShake: '휴대폰이 움직이고 있습니다. 고정해 주세요.',
-    hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치입니다. 수평이 되면 초록색이 됩니다.',
+    hintCam: '카메라 보기: 긴 선이 수평선(롤), 양쪽 표시가 피치이며 수평이면 초록색. 화면을 누르면 버튼을 숨깁니다.',
     hintCamFail: '카메라를 열 수 없습니다({err}): https 주소와 카메라 권한이 필요합니다.',
     hintCamNoPicture: '카메라가 켜졌지만 화면이 없습니다: {info}',
     hintCamTap: '화면을 누르면 카메라 미리보기가 표시됩니다.',
@@ -323,9 +323,26 @@ function start(quiet) {
     return true;
   }, function () { if (!quiet) setHint('hintDenied', true); return false; });
 }
-$('start').addEventListener('click', function () { start(false); });
-// A tap anywhere on the readings starts too, so the prompt appears whatever the user tries first.
-$('stage').addEventListener('click', function () { if (!running) start(false); });
+// Full screen, as the slate does on "Start": only from inside a tap; where it is not supported (iPhone) or the app
+// already runs full screen, nothing happens.
+function goFullscreen() {
+  try {
+    var el = document.documentElement, rf = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (rf && !(document.fullscreenElement || document.webkitFullscreenElement)) { var p = rf.call(el); if (p && p.catch) p.catch(function () {}); }
+  } catch (e) { /* not allowed here: the page works the same without it */ }
+}
+// start() first: requestFullscreen() uses up the tap's user activation, and iOS asks for motion access only inside it.
+$('start').addEventListener('click', function () { start(false); goFullscreen(); });
+// A tap anywhere on the readings starts too, so the prompt appears whatever the user tries first. Once running, a tap
+// on an empty spot (not a reading, the dial or the camera bar, which have their own actions) hides the header and
+// footer, like the slate's clean mode; another tap or Esc brings them back. Not remembered.
+$('stage').addEventListener('click', function (e) {
+  if (!running) { start(false); goFullscreen(); return; }
+  if (e.target.closest('.tap, button, a')) return;
+  setClean(!document.body.classList.contains('clean'));
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
+function setClean(on) { document.body.classList.toggle('clean', on); render(); }
 
 // ---- Pan calibration ----
 // With the phone clamped on a head, panning turns the head's own tilt T around in the phone's frame while the phone's
