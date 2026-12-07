@@ -338,8 +338,10 @@ $('start').addEventListener('click', function () { start(false); goFullscreen();
 // footer, like the slate's clean mode; another tap or Esc brings them back. Not remembered.
 $('stage').addEventListener('click', function (e) {
   if (!running) { start(false); goFullscreen(); return; }
-  if (e.target.closest('.tap, button, a')) return;
-  setClean(!document.body.classList.contains('clean'));
+  if (e.target.closest('.tap, button, a') || calRun) return;   // not while calibrating: "Done" and the progress would hide
+  var on = !document.body.classList.contains('clean');
+  if (on) goFullscreen();   // where the sensors started on their own (Android, desktop) this is the tap that can ask for it
+  setClean(on);
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
 function setClean(on) { document.body.classList.toggle('clean', on); render(); }
@@ -457,8 +459,9 @@ function primeVideo() {
 // Still refused: ask for one tap and play inside it (capture phase, before the readings' own tap handlers).
 function playOnTap(v) {
   setHint('hintCamTap', true);
-  document.addEventListener('click', function resume() {
+  document.addEventListener('click', function resume(e) {
     document.removeEventListener('click', resume, true);
+    if (e.target.closest('#cam') && !e.target.closest('.tap')) e.stopPropagation();   // this tap only starts the preview, not clean mode
     v.play().then(function () { if (/^hintCam(Tap|NoPicture|Dark)$/.test(hintKey)) setHint(modeHint()); },
       // This tap may be the one on "Numbers": closing the camera aborts the pending play(), which is no error.
       function (e) { if (view === 'cam' && v.srcObject) setHint('hintCamFail', true, { err: 'play ' + e.name }); });
